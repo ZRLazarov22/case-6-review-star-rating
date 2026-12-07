@@ -7,10 +7,10 @@ from gensim.models import KeyedVectors
 from scipy.sparse import save_npz
 from sklearn.feature_extraction.text import TfidfVectorizer
 
-from prepare_sentiment import file_hash, movie_summary, rating_and_label, relative, write_json
+from training.prepare_sentiment import file_hash, movie_summary, rating_and_label, relative, write_json
 from rating_app.preprocessing import RATINGS, tfidf_features
-from sentiment_app.tokenizer import encode_tokens, review_tokens, tokenize
-from train_word2vec import OUT as WORD2VEC_OUT, ROOT, SEED, fingerprint, read_reviews
+from shared.tokenizer import encode_tokens, review_tokens, tokenize
+from training.train_word2vec import OUT as WORD2VEC_OUT, ROOT, SEED, fingerprint, read_reviews
 
 OUT = ROOT.parent / 'rating_artifacts'
 BINARY = ROOT.parent / 'sentiment_artifacts'
@@ -132,7 +132,7 @@ def main():
                   checksums={name: file_hash(path) for name, path in
                              [('metadata', metadata_file), ('vectors', vectors_file),
                               ('embedding', OUT / 'embedding_matrix.npy'),
-                              ('tokenizer', ROOT.parent / 'sentiment_app' / 'tokenizer.py')]},
+                              ('tokenizer', ROOT.parent / 'shared' / 'tokenizer.py')]},
                   split_sha256={split: hashlib.sha256('\n'.join(paths).encode()).hexdigest()
                                 for split, paths in split_paths.items()},
                   **movie_summary({split: manifests[split] for split in ('train', 'validation', 'test')}))

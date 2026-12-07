@@ -5,28 +5,31 @@ from pathlib import Path
 import keras
 import numpy as np
 
-from evaluate_ratings import sha256
+from training.evaluate_ratings import sha256
 from rating_app.inference import RatingPredictor
 from rating_app.preprocessing import continuous_score, prepare_text, round_stars, tokenize_review
-from train_ratings import OUT, ROOT, configure_tensorflow, notebook_helper, read_json, write_json
+from training.train_ratings import OUT, ROOT, configure_tensorflow, notebook_helper, read_json, write_json
 
 
 def build_python_archive(deployment):
     with tempfile.TemporaryDirectory(dir=OUT, prefix='rating_runtime_') as temporary:
         stage = Path(temporary)
         shutil.copytree(ROOT / 'rating_app', stage / 'rating_app', ignore=shutil.ignore_patterns('__pycache__'))
-        tokenizer = stage / 'sentiment_app'
+        shutil.copyfile(ROOT / 'app.py', stage / 'app.py')
+        for folder in ('static', 'templates'):
+            shutil.copytree(ROOT / folder, stage / folder)
+        tokenizer = stage / 'shared'
         tokenizer.mkdir()
         (tokenizer / '__init__.py').touch()
-        shutil.copyfile(ROOT / 'sentiment_app' / 'tokenizer.py', tokenizer / 'tokenizer.py')
+        shutil.copyfile(ROOT / 'shared' / 'tokenizer.py', tokenizer / 'tokenizer.py')
         shutil.copytree(deployment, stage / 'rating_artifacts' / 'deployment')
-        shutil.copyfile(ROOT / 'sentiment_app' / 'requirements.txt', stage / 'requirements.txt')
+        shutil.copyfile(ROOT / 'requirements.txt', stage / 'requirements.txt')
         shutil.copyfile(ROOT / 'sentiment_artifacts' / 'requirements-runtime-lock.txt', stage / 'requirements-lock.txt')
         (stage / 'README.md').write_text(
             '# IMDb star-rating app\n\n'
             'Use Python 3.12 and run these commands from the extracted directory.\n\n'
             '```sh\npython -m pip install -r requirements-lock.txt\n'
-            'waitress-serve --listen=127.0.0.1:8081 --call rating_app.app:create_app\n```\n\n'
+            'waitress-serve --listen=127.0.0.1:8081 --call app:create_app\n```\n\n'
             'Open http://127.0.0.1:8081/. POST a JSON object with a `review` string to `/predict`. '
             'The service logs no raw review content by default. Keep the saved model, tokenizer and '
             'preprocessing configuration together when moving or updating the deployment.\n', encoding='utf-8')
@@ -67,7 +70,7 @@ def main():
         np.testing.assert_allclose(original, saved_model, rtol=0, atol=1e-5)
         reloaded = keras.models.load_model(stage / 'model.keras', compile=False)(sample, training=False).numpy()
         np.testing.assert_allclose(original, reloaded, rtol=0, atol=1e-5)
-        shutil.copyfile(ROOT / 'sentiment_app' / 'tokenizer.py', stage / 'web' / 'tokenizer.py')
+        shutil.copyfile(ROOT / 'shared' / 'tokenizer.py', stage / 'web' / 'tokenizer.py')
         versioned_export = OUT / 'review_star_rating'
         shutil.copytree(stage, versioned_export, dirs_exist_ok=True)
         shutil.make_archive(str(OUT / 'review_star_rating'), 'zip', versioned_export)
@@ -77,7 +80,7 @@ def main():
     write_json(deployment / 'checksums.json', {
         'model.keras': sha256(deployment / 'model.keras'),
         'preprocessing.json': sha256(deployment / 'preprocessing.json'),
-        'tokenizer.py': sha256(ROOT / 'sentiment_app' / 'tokenizer.py'),
+        'tokenizer.py': sha256(ROOT / 'shared' / 'tokenizer.py'),
     })
     predictor = RatingPredictor(deployment)
     served = [predictor.predict(item['raw_review']) for item in examples]

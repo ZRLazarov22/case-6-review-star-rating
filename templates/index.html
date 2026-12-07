@@ -44,7 +44,7 @@
       <summary>About the model</summary>
       <p>The deployed model is the {{ config.model_name }}. It was selected on a fixed IMDb validation split and evaluated separately on the official 25,000-review test split.</p>
       <p>IMDb supplied labels for 1–4 and 7–10 stars. A 5- or 6-star suggestion may reflect mixed signals. Sarcasm, mixed opinions and reviews outside this dataset can be difficult. Review text is processed for each request and the app does not log its content by default.</p>
-      <img src="{{ url_for('architecture') }}" alt="Layer shapes, activations and parameter counts for the deployed model" loading="lazy">
+      <img src="{{ url_for('ratings.architecture') }}" alt="Layer shapes, activations and parameter counts for the deployed model" loading="lazy">
     </details>
   </main>
 </body>

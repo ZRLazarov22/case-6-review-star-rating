@@ -10,9 +10,9 @@ import sklearn
 from gensim.models import Word2Vec
 from sklearn.model_selection import train_test_split
 
-from sentiment_app.tokenizer import clean, sentences, tokenize
+from shared.tokenizer import clean, sentences, tokenize
 
-ROOT = Path(__file__).resolve().parent / 'dataset'
+ROOT = Path(__file__).resolve().parents[1] / 'dataset'
 OUT = ROOT.parent / 'word2vec_artifacts'
 SEED = 42
 

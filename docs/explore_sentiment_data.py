@@ -3,9 +3,9 @@ from collections import Counter
 
 import numpy as np
 
-from prepare_sentiment import OUT, ROOT, relative, write_json
-from sentiment_app.tokenizer import review_tokens
-from train_word2vec import read_reviews
+from training.prepare_sentiment import OUT, ROOT, relative, write_json
+from shared.tokenizer import review_tokens
+from training.train_word2vec import read_reviews
 
 
 def rate_summary(ratings, lengths):

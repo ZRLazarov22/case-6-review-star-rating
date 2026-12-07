@@ -3,7 +3,7 @@ import math
 from pathlib import Path
 
 from .models import keras
-from .tokenizer import TOKENIZER_VERSION, clean, encode_tokens, review_tokens
+from shared.tokenizer import TOKENIZER_VERSION, clean, encode_tokens, review_tokens
 
 
 class SentimentInference:

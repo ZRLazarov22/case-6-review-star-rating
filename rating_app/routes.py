@@ -1,33 +1,24 @@
-import os
-from pathlib import Path
-
 import tensorflow as tf
-from flask import Flask, jsonify, render_template, request, send_from_directory
-from werkzeug.exceptions import BadRequest, RequestEntityTooLarge
-
-from rating_app.inference import RatingPredictor
+from flask import Blueprint, current_app, jsonify, render_template, request, send_from_directory
+from werkzeug.exceptions import BadRequest
 
 
-def create_app(artifacts=None):
-    base = Path(__file__).resolve().parent.parent
-    directory = Path(artifacts or os.getenv('RATING_ARTIFACTS', base / 'rating_artifacts' / 'deployment')).resolve()
-    predictor = RatingPredictor(directory)
-    app = Flask(__name__)
-    app.config['MAX_CONTENT_LENGTH'] = predictor.config['max_request_bytes']
+def request_too_large(_error):
+    return jsonify(error='This request is too large. Shorten the review and try again.'), 413
 
-    @app.get('/')
+
+def create_blueprint(predictor, directory):
+    routes = Blueprint('ratings', __name__)
+
+    @routes.get('/')
     def index():
         return render_template('index.html', config=predictor.config)
 
-    @app.get('/architecture.png')
+    @routes.get('/architecture.png')
     def architecture():
         return send_from_directory(directory, 'architecture.png')
 
-    @app.errorhandler(RequestEntityTooLarge)
-    def request_too_large(_error):
-        return jsonify(error='This request is too large. Shorten the review and try again.'), 413
-
-    @app.post('/predict')
+    @routes.post('/predict')
     def predict():
         if not request.is_json:
             return jsonify(error='Send a JSON object with a review string.'), 415
@@ -42,7 +33,7 @@ def create_app(artifacts=None):
         except ValueError as error:
             return jsonify(error=str(error)), 400
         except (RuntimeError, tf.errors.OpError):
-            app.logger.error('Rating inference failed.')
+            current_app.logger.error('Rating inference failed.')
             return jsonify(error='The rating model is temporarily unavailable.'), 503
 
-    return app
+    return routes

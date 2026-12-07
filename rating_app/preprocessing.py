@@ -2,8 +2,7 @@ from collections import Counter
 
 import numpy as np
 
-# The deployment archive includes this same shared tokenizer module.
-from sentiment_app.tokenizer import clean, encode_tokens, review_tokens
+from shared.tokenizer import clean, encode_tokens, review_tokens
 
 RATINGS = np.array([1, 2, 3, 4, 7, 8, 9, 10], dtype=np.float64)
 

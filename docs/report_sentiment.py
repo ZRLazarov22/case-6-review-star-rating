@@ -10,7 +10,7 @@ from pptx.enum.shapes import MSO_SHAPE
 from pptx.dml.color import RGBColor
 from pptx.util import Inches, Pt
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / 'sentiment_artifacts'
 
 
@@ -224,7 +224,7 @@ def save_report(parts):
 
 
 def save_notebook(parts):
-    notebook_parts = [part.replace('](../sentiment_app/', '](sentiment_app/') for part in parts]
+    notebook_parts = parts.copy()
     local_names = ['split_audit.json', 'embedding_matrix.npy', 'deployment/preprocessing.json',
                    'deployment/golden_examples.json', 'experiment_expectations.json', 'experiment_comparison.csv',
                    'training_environment.json', 'requirements-training-lock.txt', 'test_predictions.csv',
@@ -235,12 +235,12 @@ def save_notebook(parts):
                    'diagrams/product_flow.png', 'diagrams/average.png', 'diagrams/textcnn.png', 'diagrams/bilstm.png']
     for i, part in enumerate(notebook_parts):
         for name in local_names:
-            part = part.replace(f']({name})', f'](sentiment_artifacts/{name})')
+            part = part.replace(f']({name})', f'](../sentiment_artifacts/{name})')
         notebook_parts[i] = part
     md, code = nbformat.v4.new_markdown_cell, nbformat.v4.new_code_cell
     cells = [md('# IMDb sentiment study — executed project notebook\n\n' + notebook_parts[0]), code(
         'import json\nfrom pathlib import Path\nimport pandas as pd\nfrom IPython.display import display, Image\n'
-        "artifacts = Path('sentiment_artifacts')\n"
+        "root = Path.cwd().parent if Path.cwd().name == 'docs' else Path.cwd()\nimport sys\nsys.path.insert(0, str(root))\nartifacts = root / 'sentiment_artifacts'\n"
         "def load_result(name):\n    return json.loads((artifacts / name).read_text(encoding='utf-8'))\n"),
         *[md(part) for part in notebook_parts[1:4]], code(
             "audit = load_result('split_audit.json')\ndisplay(pd.DataFrame(audit['split_statistics']).T)"),
@@ -263,7 +263,7 @@ def save_notebook(parts):
     for cell in notebook.cells:
         if cell.cell_type == 'code':
             assert cell.execution_count and not any(output.output_type == 'error' for output in cell.outputs)
-    nbformat.write(notebook, ROOT / 'sentiment_bilstm_results.ipynb')
+    nbformat.write(notebook, ROOT / 'docs' / 'sentiment_bilstm_results.ipynb')
 
 
 def save_deck(chosen, runs, test):

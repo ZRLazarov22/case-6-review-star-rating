@@ -8,9 +8,9 @@ from pptx import Presentation
 from pptx.dml.color import RGBColor
 from pptx.util import Inches, Pt
 
-from report_sentiment import table
+from docs.report_sentiment import table
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / 'rating_artifacts'
 URL = 'http://127.0.0.1:8081/'
 
@@ -32,7 +32,7 @@ def render_findings():
     parity = load('deployment/parity.json')
     browser = load('rating_browser_verification.json')
     errors = load('rating_worst_errors_raw.json')
-    notes = json.loads((ROOT / 'rating_error_notes.json').read_text(encoding='utf-8'))
+    notes = json.loads((ROOT / 'docs' / 'rating_error_notes.json').read_text(encoding='utf-8'))
     assert set(notes) == {row['path'] for row in errors}
     counts = audit['stats']
     nfit = sum(counts['train']['counts'].values())
@@ -236,7 +236,7 @@ The local Python Flask app loads the Keras model once and processes raw English 
 
 [About the model screenshot](rating_app_about.png) · [Mobile screenshot](rating_app_mobile.png)
 
-To run from an extracted Python archive, install its locked dependencies and run `waitress-serve --listen=127.0.0.1:8081 --call rating_app.app:create_app`. To retrain, reapply the frozen split and duplicate-screening protocol, fit on training only, then compare validation MAE and latency before locking a replacement. Preserve model and preprocessing checksums together and rerun archive parity and app checks for each replacement.
+To run from an extracted Python archive, install its locked dependencies and run `waitress-serve --listen=127.0.0.1:8081 --call app:create_app`. To retrain, reapply the frozen split and duplicate-screening protocol, fit on training only, then compare validation MAE and latency before locking a replacement. Preserve model and preprocessing checksums together and rerun archive parity and app checks for each replacement.
 
 **Open question and follow-up.** Public hosting and team-written diagnostics are outside this run’s agreed scope. **Team owner.** Assignment pending.
 """
@@ -251,7 +251,7 @@ To run from an extracted Python archive, install its locked dependencies and run
 
 Team names, student IDs, individual phase responsibilities and presentation speakers were unavailable. The user set scope. Codex assisted with implementation, execution, interpretation, documentation and export. Verification artifacts include the split and initialization hashes, raw predictions, validation curves, archive checksums, and Flask and TensorFlow.js parity runs.
 
-[Presentation and speaker notes](rating_presentation.pptx) · [Executed notebook](../imdb_star_rating_results.ipynb).
+[Presentation and speaker notes](rating_presentation.pptx) · [Executed notebook](../docs/imdb_star_rating_results.ipynb).
 """
     return [intro, business, data, prep, modeling, evaluation, deployment, log], selection, test
 
@@ -273,7 +273,7 @@ def save_notebook(parts):
 
     def notebook_text(part):
         return re.sub(r'\]\(([^):]+)\)', lambda m: '](' + (
-            m[1][3:] if m[1].startswith('../') else 'rating_artifacts/' + m[1]) + ')', part)
+            m[1][8:] if m[1].startswith('../docs/') else '../rating_artifacts/' + m[1]) + ')', part)
 
     md, code = nbformat.v4.new_markdown_cell, nbformat.v4.new_code_cell
     content = [notebook_text(part) for part in parts]
@@ -281,7 +281,7 @@ def save_notebook(parts):
         md('# IMDb 1–10 star-rating study\n\n' + content[0]),
         code("import json\nfrom pathlib import Path\nimport numpy as np\nimport pandas as pd\n"
              "from IPython.display import display, Image\n"
-             "artifacts = Path('rating_artifacts')\n"
+             "root = Path.cwd().parent if Path.cwd().name == 'docs' else Path.cwd()\nimport sys\nsys.path.insert(0, str(root))\nartifacts = root / 'rating_artifacts'\n"
              "def load(name):\n    return json.loads((artifacts / name).read_text(encoding='utf-8'))"),
         md(content[1]), md(content[2]),
         code("audit = load('rating_split_audit.json')\n"
@@ -290,7 +290,7 @@ def save_notebook(parts):
              "examples = load('rating_exploration.json')['examples']\n"
              "for rating, item in sorted(examples.items(), key=lambda row: int(row[0])):\n"
              "    print(f\"{rating} stars · {item['path']}\")\n"
-             "    print((Path('dataset') / item['path']).read_text(encoding='utf-8'), end='\\n\\n')"),
+             "    print((root / 'dataset' / item['path']).read_text(encoding='utf-8'), end='\\n\\n')"),
         md(content[3]), md(content[4]),
         code("experiments = pd.read_csv(artifacts / 'rating_experiments.csv')\n"
              "display(experiments[['name', 'seed', 'mae', 'rmse', 'within_one', 'epochs', 'best_epoch', "
@@ -324,7 +324,7 @@ def save_notebook(parts):
     nbformat.validate(notebook)
     assert all(c.execution_count and all(o.output_type != 'error' for o in c.outputs)
                for c in notebook.cells if c.cell_type == 'code')
-    nbformat.write(notebook, ROOT / 'imdb_star_rating_results.ipynb')
+    nbformat.write(notebook, ROOT / 'docs' / 'imdb_star_rating_results.ipynb')
 
 
 def save_deck(selection, test):

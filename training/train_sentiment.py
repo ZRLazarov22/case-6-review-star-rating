@@ -21,7 +21,7 @@ import matplotlib.pyplot as plt
 
 from sentiment_app.models import build_model
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / 'sentiment_artifacts'
 SEED = 42
 BATCH = 64
@@ -119,7 +119,7 @@ def sanity_probe(embedding, train_x, train_y):
 
 
 def notebook_helpers():
-    notebook = json.loads((ROOT / 'kazus_6_review_star_rating.ipynb').read_text(encoding='utf-8'))
+    notebook = json.loads((ROOT / 'docs' / 'kazus_6_review_star_rating.ipynb').read_text(encoding='utf-8'))
     helpers = next(''.join(cell['source']) for cell in notebook['cells']
                    if cell['cell_type'] == 'code' and 'def log_experiment(' in ''.join(cell['source']))
     namespace = {'np': np, 'pd': pd, 'plt': plt, 'time': time, 'os': os, 'tempfile': tempfile}

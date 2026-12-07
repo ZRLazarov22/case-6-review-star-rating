@@ -10,7 +10,7 @@ import pandas as pd
 
 from rating_app.inference import inference_function
 from rating_app.preprocessing import prepare_text, quality_mask, round_stars, tfidf_features, tokenize_review, within_one_mass
-from train_ratings import (EXPERIMENTS, OUT, ROOT, SEEDS, configure_tensorflow, decode_with_fallback,
+from training.train_ratings import (EXPERIMENTS, OUT, ROOT, SEEDS, configure_tensorflow, decode_with_fallback,
                            load_split, measure, predict, read_json, write_json)
 
 

@@ -24,7 +24,7 @@ from rating_app.inference import inference_function
 from rating_app.models import build_model, ordinal_loss
 from rating_app.preprocessing import RATINGS, continuous_score, prepare_text, round_stars
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / 'rating_artifacts'
 BATCH = 64
 EPOCHS = 30
@@ -69,7 +69,7 @@ def measure(y, scores, detailed=False):
 
 
 def notebook_helper(name):
-    notebook = read_json(ROOT / 'kazus_6_review_star_rating.ipynb')
+    notebook = read_json(ROOT / 'docs' / 'kazus_6_review_star_rating.ipynb')
     source = next(''.join(cell['source']) for cell in notebook['cells']
                   if cell['cell_type'] == 'code' and f'def {name}(' in ''.join(cell['source']))
     import shutil

@@ -11,9 +11,9 @@ import tensorflow as tf
 
 from sentiment_app.app import create_app
 from sentiment_app.models import keras
-from sentiment_app.tokenizer import clean, encode_tokens, review_tokens
+from shared.tokenizer import clean, encode_tokens, review_tokens
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / 'sentiment_artifacts'
 DEPLOYMENT = OUT / 'deployment'
 TOLERANCE = 1e-4
@@ -88,8 +88,9 @@ def main():
         stage = Path(packaging)
         package = stage / 'sentiment_app'
         shutil.copytree(ROOT / 'sentiment_app', package, ignore=shutil.ignore_patterns('__pycache__', 'artifacts'))
+        shutil.copytree(ROOT / 'shared', stage / 'shared', ignore=shutil.ignore_patterns('__pycache__'))
         shutil.copytree(DEPLOYMENT, package / 'artifacts')
-        shutil.copyfile(package / 'requirements.txt', stage / 'requirements.txt')
+        shutil.copyfile(ROOT / 'requirements.txt', stage / 'requirements.txt')
         shutil.copyfile(OUT / 'requirements-runtime-lock.txt', stage / 'requirements-runtime-lock.txt')
         shutil.copyfile(package / 'README.md', stage / 'README.md')
         shutil.make_archive(str(OUT / 'sentiment_python_deployment'), 'zip', stage)

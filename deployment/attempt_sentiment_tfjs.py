@@ -8,14 +8,14 @@ from pathlib import Path
 import numpy as np
 import tensorflow as tf
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / 'sentiment_artifacts'
 DEPLOYMENT = OUT / 'deployment'
 
 
 def main():
     tf.config.set_visible_devices([], 'GPU')
-    notebook = json.loads((ROOT / 'kazus_6_review_star_rating.ipynb').read_text(encoding='utf-8'))
+    notebook = json.loads((ROOT / 'docs' / 'kazus_6_review_star_rating.ipynb').read_text(encoding='utf-8'))
     source = next(''.join(cell['source']) for cell in notebook['cells']
                   if cell['cell_type'] == 'code' and 'def export_for_web(' in ''.join(cell['source']))
     helpers = dict(np=np, os=os, shutil=shutil, json=json)

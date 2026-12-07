@@ -4,7 +4,7 @@ const path = require('node:path');
 const tf = require('@tensorflow/tfjs');
 
 async function main() {
-  const root = path.join(__dirname, 'rating_artifacts');
+  const root = path.join(__dirname, '..', 'rating_artifacts');
   const web = process.argv[2] || path.join(root, 'review_star_rating', 'web');
   const manifest = JSON.parse(fs.readFileSync(path.join(web, 'model.json'), 'utf8'));
   const preprocessing = JSON.parse(fs.readFileSync(path.join(web, 'preprocessing.json'), 'utf8'));

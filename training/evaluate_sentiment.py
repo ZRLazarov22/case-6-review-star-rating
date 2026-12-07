@@ -7,9 +7,9 @@ from itertools import product
 import numpy as np
 from sklearn.metrics import accuracy_score, f1_score
 
-from sentiment_app.tokenizer import clean, encode_tokens, review_tokens
-from train_sentiment import OUT, ROOT, RUNS, BATCH, configure_tensorflow, keras, metrics, plt, write_json
-from sentiment_diagrams import architecture_diagram, product_diagram
+from shared.tokenizer import clean, encode_tokens, review_tokens
+from training.train_sentiment import OUT, ROOT, RUNS, BATCH, configure_tensorflow, keras, metrics, plt, write_json
+from docs.sentiment_diagrams import architecture_diagram, product_diagram
 
 DATASET = ROOT / 'dataset'
 DEPLOYMENT = OUT / 'deployment'
@@ -142,7 +142,7 @@ def encode(text, config):
 
 
 def evaluate_original_examples(model, config):
-    examples = load_json(ROOT / 'sentiment_review_examples.json')
+    examples = load_json(ROOT / 'docs' / 'sentiment_review_examples.json')
     encodings = [encode(review['text'], config) for review in examples]
     features = np.stack([item[1] for item in encodings])
     scores = model(features, training=False).numpy().ravel()

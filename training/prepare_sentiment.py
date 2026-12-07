@@ -7,8 +7,8 @@ from pathlib import Path
 import numpy as np
 from gensim.models import KeyedVectors
 
-from sentiment_app.tokenizer import TOKENIZER_VERSION, encode_tokens, review_tokens, tokenize
-from train_word2vec import OUT as WORD2VEC_OUT, ROOT, SEED, fingerprint, read_reviews
+from shared.tokenizer import TOKENIZER_VERSION, encode_tokens, review_tokens, tokenize
+from training.train_word2vec import OUT as WORD2VEC_OUT, ROOT, SEED, fingerprint, read_reviews
 
 OUT = ROOT.parent / 'sentiment_artifacts'
 LENGTH = 512

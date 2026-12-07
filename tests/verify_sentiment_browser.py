@@ -3,7 +3,7 @@ from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
 
-OUT = Path(__file__).resolve().parent / 'sentiment_artifacts'
+OUT = Path(__file__).resolve().parents[1] / 'sentiment_artifacts'
 
 
 def load(name):

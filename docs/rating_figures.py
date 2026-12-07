@@ -8,7 +8,7 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from matplotlib.patches import FancyBboxPatch
 
-from train_ratings import EXPERIMENTS, OUT, SEEDS, configure_tensorflow, load_split, read_json
+from training.train_ratings import EXPERIMENTS, OUT, SEEDS, configure_tensorflow, load_split, read_json
 
 FIGURES = OUT / 'figures'
 COLORS = ['#9b523a', '#325c65', '#346d4b', '#514a75', '#aa7942']
