@@ -1,3 +1,11 @@
+# Local IMDb dataset
+/dataset/
+
+# Generated training, evaluation, and deployment artifacts
+/word2vec_artifacts/
+/sentiment_artifacts/
+/rating_artifacts/
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[codz]

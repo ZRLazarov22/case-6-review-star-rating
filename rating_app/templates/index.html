@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Movie review rating</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='rating.css') }}">
+  <script defer src="{{ url_for('static', filename='rating.js') }}"></script>
+</head>
+<body>
+  <header class="masthead">
+    <a class="wordmark" href="/">Movie review rating</a>
+    <a href="#about">About the model</a>
+  </header>
+  <main>
+    <div class="intro">
+      <h1>What rating fits your review?</h1>
+      <p>Write an English movie review to get a suggested rating from 1 to 10. You can choose your own rating after seeing the suggestion.</p>
+    </div>
+    <div class="workspace">
+      <form id="review-form">
+        <label for="review">Your review</label>
+        <textarea id="review" name="review" rows="8" required
+          placeholder="What worked for you, and what fell short?"
+          maxlength="{{ config.input_quality.max_characters }}"></textarea>
+        <div class="actions">
+          <button type="submit">Suggest a rating</button>
+          <button class="secondary" type="reset">Clear</button>
+        </div>
+        <p id="message" role="status"></p>
+      </form>
+      <section id="result" aria-labelledby="result-title" hidden>
+        <h2 id="result-title">Suggested rating</h2>
+        <p class="score"><strong id="score"></strong><span> / 10</span></p>
+        <p id="uncertainty"></p>
+        <p id="warning"></p>
+        <label for="override">Your rating</label>
+        <select id="override">
+          {% for rating in range(1, 11) %}<option value="{{ rating }}">{{ rating }} / 10</option>{% endfor %}
+        </select>
+      </section>
+    </div>
+    <details id="about">
+      <summary>About the model</summary>
+      <p>The deployed model is the {{ config.model_name }}. It was selected on a fixed IMDb validation split and evaluated separately on the official 25,000-review test split.</p>
+      <p>IMDb supplied labels for 1–4 and 7–10 stars. A 5- or 6-star suggestion may reflect mixed signals. Sarcasm, mixed opinions and reviews outside this dataset can be difficult. Review text is processed for each request and the app does not log its content by default.</p>
+      <img src="{{ url_for('architecture') }}" alt="Layer shapes, activations and parameter counts for the deployed model" loading="lazy">
+    </details>
+  </main>
+</body>
+</html>

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Movie Review Sentiment</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script defer src="{{ url_for('static', filename='review.js') }}"></script>
+</head>
+<body>
+  <header class="top">
+    <span>IMDb sentiment study</span>
+    <a href="#about">About the model</a>
+  </header>
+  <main>
+    <section class="intro" aria-labelledby="page-title">
+      <h1 id="page-title">Movie review<br>sentiment</h1>
+      <p>Paste an English movie review to see how the model reads its overall sentiment.</p>
+    </section>
+    <form id="review-form">
+      <label for="review">Your review</label>
+      <textarea id="review" maxlength="{{ max_characters }}" rows="7" required placeholder="The opening felt slow, but by the end I was glad I stayed…"></textarea>
+      <div class="actions">
+        <button id="submit" type="submit">Analyze review <span aria-hidden="true">&rarr;</span></button>
+        <button class="clear" id="clear" type="button">Clear</button>
+      </div>
+    </form>
+    <section id="result" class="result" aria-live="polite" hidden></section>
+    <section id="about" class="about">
+      <h2>About the model</h2>
+      <p>{{ card.description }}. The classifier learned from {{ "{:,}".format(card.training_reviews) }} labeled IMDb reviews and achieved {{ "{:.1%}".format(card.test_accuracy) }} accuracy on the official held-out split.</p>
+      <p>The score reflects evidence for positive sentiment. Mixed or neutral reviews can receive an uncertain result. The model was evaluated on English movie reviews.</p>
+      <details>
+        <summary>View model architecture</summary>
+        <img src="{{ url_for('architecture') }}" alt="{{ card.architecture_alt }}" loading="lazy">
+      </details>
+    </section>
+  </main>
+</body>
+</html>

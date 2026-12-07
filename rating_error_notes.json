@@ -1,0 +1,12 @@
+{
+  "test/pos/10395_10.txt": "Mixed opinions and attribution. The writer praises the film as uniquely satisfying, then spends a paragraph explaining why other viewers may find it slow and confused. The close reinterprets those apparent flaws as strengths.",
+  "test/pos/11632_10.txt": "Defensive comparison. The writer likes Barney as entertainment and calls Sesame Street more educational. Repeated criticism is aimed at other viewers and their arguments. The subject is children's television.",
+  "test/pos/11634_10.txt": "Mixed opinion and autobiographical attachment. The writer calls the show nonsense from an adult perspective, then explains its childhood significance. Several negative statements are about being mocked and the review site's length requirement.",
+  "test/pos/11796_10.txt": "Negative plot content and vocabulary gaps. The writer praises the film's educational value, then describes stigma and bullying. Three tokens are unknown, including the misspelled word that delivers the main positive judgment.",
+  "test/pos/11991_10.txt": "Quoted criticism and conflicting ratings. The review rejects insults aimed at the sequel and calls it fun. The text ends with 7/10, while the filename label is 10.",
+  "test/pos/2158_10.txt": "Ironic enjoyment and explicit ratings. The writer repeatedly condemns the production and says it deserves 0/10, then awards 10/10 for the comedy of its bad filmmaking.",
+  "test/pos/2226_10.txt": "Attribution and comparison. Production criticism is attributed to other reviewers or applied to a different film. The writer values the social message and realism but gives little direct praise.",
+  "test/pos/2473_10.txt": "Contrast and implicit praise. The text describes a minimal budget and an apparent recipe for disaster before calling the outcome brilliant. It includes a distracting complaint about shifting allegiances.",
+  "test/pos/3823_10.txt": "Mixed collection review and truncation. Four episodes are praised and two strongly criticized. Head-tail truncation removes praise for the middle episodes, including 'this episode is brilliant', and retains the two negative descriptions near the end.",
+  "test/pos/416_10.txt": "Sarcasm and scope of sentiment. The reviewer praises the television show and uses bleak exaggeration about what happened after its cancellation. The negative statements express loss and support for bringing it back."
+}

@@ -1,0 +1,55 @@
+:root {
+  color-scheme: light;
+  font: 16px/1.55 system-ui, sans-serif;
+  color: #242328;
+  background: #f7f5f2;
+  --accent: #663123;
+  --border: #d7ccc4;
+  --subtle: #5b514a;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+.masthead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  margin: 0 auto;
+  max-width: 77rem;
+  padding: 1.15rem clamp(1.15rem, 5vw, 4rem);
+  border-bottom: 1px solid var(--border);
+}
+.masthead a { color: var(--accent); }
+.wordmark { font-weight: 720; text-decoration: none; }
+main { margin: auto; max-width: 68rem; padding: 1rem clamp(1.15rem, 5vw, 4rem) 4rem; }
+.intro { margin: clamp(2rem, 6vw, 5rem) 0 2.3rem; max-width: 43rem; }
+h1, .score { font-family: Georgia, serif; }
+h1 { font-size: clamp(2.4rem, 6vw, 4.65rem); line-height: 1; letter-spacing: -.055em; margin: 0 0 1.05rem; }
+.intro p, #warning { color: var(--subtle); }
+.workspace { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 1.2rem; }
+form, #result, details { border: 1px solid var(--border); border-radius: .65rem; background: #fffdfa; padding: 1.4rem; }
+label { display: block; font-weight: 680; margin-bottom: .45rem; }
+textarea, select {
+  width: 100%; font: inherit; color: inherit; border: 1px solid #aa978b;
+  border-radius: .4rem; background: #fff; padding: .8rem;
+}
+textarea { display: block; min-height: 12rem; resize: vertical; }
+textarea::placeholder { color: #766b64; }
+.actions { display: flex; flex-wrap: wrap; gap: .55rem; margin-top: 1rem; }
+button {
+  font: inherit; font-weight: 675; padding: .66rem 1rem; border-radius: .4rem;
+  border: 1px solid var(--accent); background: var(--accent); color: #fff; cursor: pointer;
+}
+button.secondary { color: var(--accent); background: transparent; border-color: var(--border); }
+button:disabled { opacity: .7; cursor: wait; }
+:focus-visible { outline: 2px solid #853920; outline-offset: 3px; }
+#message { margin-bottom: 0; color: var(--accent); }
+#message:empty { display: none; }
+#result h2 { font-size: .99rem; margin: 0; }
+.score { color: var(--accent); font-size: 4.2rem; line-height: 1; margin: .85rem 0 1rem; }
+.score span { font-size: 1.45rem; }
+#uncertainty, #warning { font-size: .92rem; }
+details { margin-top: 1.2rem; }
+summary { font-weight: 700; cursor: pointer; }
+details img { display: block; max-width: 100%; width: 38rem; height: auto; margin: 1.25rem auto 0; }
+@media (max-width: 740px) { .workspace { grid-template-columns: minmax(0, 1fr); } }
