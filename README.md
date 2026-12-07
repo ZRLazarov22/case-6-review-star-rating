@@ -31,3 +31,6 @@ before exporting. The source IMDb dataset belongs in `dataset/`.
 
 See the [executed rating notebook](docs/imdb_star_rating_results.ipynb) and the
 [binary sentiment notebook](docs/sentiment_bilstm_results.ipynb) for results.
+
+## Link to trained models
+https://drive.google.com/drive/folders/1g9x4ozKY1PPi0WTSwroEj3nOxLoY64np?usp=sharing
