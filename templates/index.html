@@ -5,46 +5,100 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Movie review rating</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='rating.css') }}">
+  <script id="model-catalog" type="application/json">{{ {'default': default, 'models': models} | tojson }}</script>
   <script defer src="{{ url_for('static', filename='rating.js') }}"></script>
 </head>
 <body>
   <header class="masthead">
-    <a class="wordmark" href="/">Movie review rating</a>
-    <a href="#about">About the model</a>
+    <a class="wordmark" href="/"><span class="mark" aria-hidden="true">★</span> Review rater</a>
+    <nav><a href="#about">About the model</a></nav>
   </header>
   <main>
     <div class="intro">
+      <p class="eyebrow">English movie reviews · trained on 50,000 IMDb reviews</p>
       <h1>What rating fits your review?</h1>
-      <p>Write an English movie review to get a suggested rating from 1 to 10. You can choose your own rating after seeing the suggestion.</p>
+      <p>Write a review and get a suggested rating from 1 to 10 as you type. The suggestion is only a starting point: keep it or pick your own.</p>
     </div>
+
+    <fieldset class="models">
+      <legend>Model</legend>
+      <div class="model-options">
+        {% for m in models %}
+        <label class="model-option">
+          <input type="radio" name="model" value="{{ m.key }}" {% if m.key == default %}checked{% endif %}>
+          <span class="model-title">{{ m.label }}{% if m.key == default %} <em>recommended</em>{% endif %}</span>
+          <span class="model-text">{{ m.description }}</span>
+        </label>
+        {% endfor %}
+      </div>
+    </fieldset>
+
     <div class="workspace">
       <form id="review-form">
-        <label for="review">Your review</label>
-        <textarea id="review" name="review" rows="8" required
-          placeholder="What worked for you, and what fell short?"
-          maxlength="{{ config.input_quality.max_characters }}"></textarea>
+        <div class="label-row">
+          <label for="review">Your review</label>
+          <span id="counter" class="counter">0 words</span>
+        </div>
+        <textarea id="review" name="review" rows="9" required
+          placeholder="What worked for you, and what fell short? Mention the acting, the story, the ending…"
+          maxlength="{{ models[0].max_characters }}"></textarea>
         <div class="actions">
           <button type="submit">Suggest a rating</button>
           <button class="secondary" type="reset">Clear</button>
+          <label class="live"><input type="checkbox" id="live" checked> Update while I type</label>
         </div>
         <p id="message" role="status"></p>
       </form>
+
       <section id="result" aria-labelledby="result-title" hidden>
         <h2 id="result-title">Suggested rating</h2>
-        <p class="score"><strong id="score"></strong><span> / 10</span></p>
-        <p id="uncertainty"></p>
+        <div id="rating-view">
+          <p class="score"><strong id="score"></strong><span> / 10</span></p>
+          <div class="stars" id="stars" aria-hidden="true"></div>
+        </div>
+        <div id="sentiment-view" hidden>
+          <p class="verdict" id="verdict"></p>
+          <div class="meter" aria-hidden="true"><span id="polarity"></span></div>
+          <div class="meter-scale" aria-hidden="true"><span>negative</span><span>positive</span></div>
+        </div>
+        <div class="confidence">
+          <div class="confidence-head"><span>Confidence</span><strong id="confidence-label"></strong></div>
+          <div class="meter small" aria-hidden="true"><span id="confidence-bar"></span></div>
+          <p id="uncertainty"></p>
+        </div>
         <p id="warning"></p>
-        <label for="override">Your rating</label>
-        <select id="override">
-          {% for rating in range(1, 11) %}<option value="{{ rating }}">{{ rating }} / 10</option>{% endfor %}
-        </select>
+        <div id="override-row">
+          <label for="override">Your rating</label>
+          <select id="override">
+            {% for rating in range(1, 11) %}<option value="{{ rating }}">{{ rating }} / 10</option>{% endfor %}
+          </select>
+        </div>
       </section>
     </div>
+
     <details id="about">
       <summary>About the model</summary>
-      <p>The deployed model is the {{ config.model_name }}. It was selected on a fixed IMDb validation split and evaluated separately on the official 25,000-review test split.</p>
-      <p>IMDb supplied labels for 1–4 and 7–10 stars. A 5- or 6-star suggestion may reflect mixed signals. Sarcasm, mixed opinions and reviews outside this dataset can be difficult. Review text is processed for each request and the app does not log its content by default.</p>
-      <img src="{{ url_for('ratings.architecture') }}" alt="Layer shapes, activations and parameter counts for the deployed model" loading="lazy">
+      <div class="about-grid">
+        <div>
+          <h3>What it does</h3>
+          <p>The star-rating models read an English movie review and suggest 1–10 stars. They were trained on the Large Movie Review Dataset (Maas et al., 2011): 25,000 IMDb training reviews, with 5,000 of them held out for model selection, and evaluated once on the separate 25,000-review test split.</p>
+          <p>The TF-IDF model turns the review into weights for 20,000 single words and word pairs such as “not good”. Test error is about 1.3 stars on average, against 3.3 stars for always guessing the average rating.</p>
+          <p>The TextCNN option only answers “positive or negative”, at about 90% test accuracy. Use it when the polarity matters more than the exact score.</p>
+          <h3>Limits</h3>
+          <ul>
+            <li>English movie reviews only. Other languages and other products are outside its training data.</li>
+            <li>IMDb supplied no 5- or 6-star reviews, so neutral and mixed reviews are the least reliable.</li>
+            <li>Sarcasm, comparisons with other films and reviews that summarise the plot can mislead it.</li>
+            <li>Do not use it to rate people, moderate content or make decisions without a human check.</li>
+          </ul>
+          <p class="fine">Review text is processed for each request and is not stored.</p>
+        </div>
+        <figure>
+          <img id="architecture" src="{{ url_for('ratings.architecture', key=default) }}"
+            alt="Layer shapes, activations and parameter counts for the selected model" loading="lazy">
+          <figcaption id="architecture-caption">{{ models[0].name }}</figcaption>
+        </figure>
+      </div>
     </details>
   </main>
 </body>

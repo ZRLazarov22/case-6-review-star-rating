@@ -87,7 +87,13 @@ def calibrate(outputs, scores, validation, config):
         summary.update(kind='validation_residual_interval', quantile=.8, absolute_error_radius=radius,
                        application_warning='Warn if the approximate interval spans more than two stars.',
                        observed_interval_coverage=float(covered[eligible].mean()),
-                       average_interval_width=float((high_bound[eligible] - low_bound[eligible]).mean()))
+                       average_interval_width=float((high_bound[eligible] - low_bound[eligible]).mean()),
+                       # The fixed radius is wider than two stars, so it cannot separate confident from
+                       # unsure suggestions. The share of validation reviews within one star, per suggested
+                       # star, can: errors are small near 1 and 10 and large in the middle.
+                       low_confidence_threshold=.6,
+                       within_one_by_star={str(s): float(np.mean(errors[eligible & (predictions == s)] <= 1))
+                                           for s in range(1, 11) if (eligible & (predictions == s)).any()})
     return summary
 
 

@@ -60,7 +60,14 @@ class RatingPredictor:
             lower, upper = [float(x) for x in np.clip([continuous - radius, continuous + radius], 1, 10)]
             information = {'method': 'validation_residual_interval', 'lower': lower, 'upper': upper,
                            'validation_coverage': uncertainty['observed_interval_coverage']}
-            weak = upper - lower > 2
+            by_star = uncertainty.get('within_one_by_star')
+            if by_star and str(stars) in by_star:
+                mass = by_star[str(stars)]
+                information.update(mass=mass, threshold=uncertainty['low_confidence_threshold'],
+                                   basis='validation_within_one_by_star')
+                weak = mass < uncertainty['low_confidence_threshold']
+            else:
+                weak = upper - lower > 2
         information['weak'] = weak
         return {'suggested_stars': stars, 'continuous_score': continuous,
                 **({'expected_stars': continuous} if classifier else {}),

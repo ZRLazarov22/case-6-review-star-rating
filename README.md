@@ -4,15 +4,30 @@ The Flask app suggests a rating from 1 to 10 from an English movie review.
 
 ## Run locally
 
-Use Python 3.12. The app expects the exported model and preprocessing files in
-`rating_artifacts/deployment/`. Set `RATING_ARTIFACTS` to use another directory.
+Use Python 3.12. Training takes a long time, so download the trained models instead:
+
+1. Download `models.zip` from the [shared Drive folder](https://drive.google.com/drive/folders/1g9x4ozKY1PPi0WTSwroEj3nOxLoY64np?usp=sharing)
+   (`pip install gdown && gdown <folder link>` works too) and unzip it in the repository root.
+   It creates `rating_artifacts/`, `sentiment_artifacts/` and `word2vec_artifacts/`, which git ignores.
+2. Build the bundle for model A (TF-IDF unigram/bigram MLP) from its saved checkpoint. No training runs:
 
 ```sh
-python -m pip install -r requirements.txt
+python -m venv .venv && source .venv/bin/activate
+python -m pip install -r requirements.txt pandas matplotlib scipy scikit-learn
+python -m deployment.build_rating_variant --name A
 python app.py
 ```
 
-Open [http://127.0.0.1:8081/](http://127.0.0.1:8081/). To run with Waitress, use
+Open [http://127.0.0.1:8081/](http://127.0.0.1:8081/). The page offers every model whose files are present:
+
+| Key | Model | Output | Artifacts |
+| --- | --- | --- | --- |
+| `A` (default) | TF-IDF unigram/bigram MLP | 1–10 stars, test MAE ≈ 1.3 | `rating_artifacts/deployment_A/` |
+| `C` | Word2Vec residual ordinal MLP | 1–10 stars | `rating_artifacts/deployment/` |
+| `textcnn` | Word2Vec TextCNN | positive / negative, test accuracy ≈ 90% | `sentiment_artifacts/deployment/` |
+
+`POST /predict` takes `{"review": "...", "model": "A"}`; `model` is optional. `RATING_MODELS=A,textcnn`
+limits which models load, and `RATING_ARTIFACTS=<dir>` serves a single rating bundle as before. To run with Waitress, use
 `waitress-serve --listen=127.0.0.1:8081 --call app:create_app`.
 
 ## Repository layout
