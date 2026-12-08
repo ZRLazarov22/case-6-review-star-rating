@@ -3,6 +3,8 @@ import hashlib
 import json
 import shutil
 from itertools import product
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import numpy as np
 from sklearn.metrics import accuracy_score, f1_score
@@ -71,16 +73,20 @@ def cohort(labels, scores, where):
 
 
 def evaluate_test(model, config, audit):
-    predictions_path = OUT / 'final_test_predictions.npy'
+    predictions_path = OUT / 'test_predictions.csv'
+    paths = audit['split_paths']['test']
     with np.load(OUT / 'test.npz') as data:
         features, labels, ratings, stats = data['x'], data['y'].ravel(), data['ratings'], data['stats']
     if predictions_path.exists():
-        scores = np.load(predictions_path)
+        with predictions_path.open(newline='', encoding='utf-8') as file:
+            rows = list(csv.DictReader(file))
+        if [row['path'] for row in rows] != paths:
+            raise ValueError('Saved predictions do not match the test split')
+        scores = np.asarray([float(row['positive_score']) for row in rows], dtype=np.float32)
     else:
         print(f'Evaluating final checkpoint once on {len(labels):,} official reviews', flush=True)
         scores = model.predict(features, batch_size=BATCH, verbose=0).ravel()
-        assert np.isfinite(scores).all() and len(scores) == len(labels) == 25000
-        np.save(predictions_path, scores)
+    assert np.isfinite(scores).all() and len(scores) == len(labels) == 25000
 
     majority = int(int(audit['split_statistics']['train']['classes']['1']) >= int(audit['split_statistics']['train']['classes']['0']))
     baseline = np.full_like(labels, majority)
@@ -88,16 +94,19 @@ def evaluate_test(model, config, audit):
     oov_rate = np.divide(oov, length, out=np.zeros(len(length)), where=length > 0)
     errors = np.flatnonzero((scores >= 0.5) != labels)
     errors = errors[np.argsort(-np.abs(scores[errors] - 0.5), kind='stable')[:10]]
-    paths = audit['split_paths']['test']
     errors_list = [{'path': paths[i], 'rating': int(ratings[i]), 'label': int(labels[i]),
                     'score': float(scores[i]), 'length': int(length[i]), 'oov_rate': float(oov_rate[i]),
                     'truncated': bool(length[i] > 512)} for i in errors]
 
-    with (OUT / 'test_predictions.csv').open('w', newline='', encoding='utf-8') as file:
-        writer = csv.writer(file)
-        writer.writerow(['path', 'rating', 'label', 'positive_score', 'token_count', 'oov_rate', 'truncated'])
-        writer.writerows((paths[i], int(ratings[i]), int(labels[i]), float(scores[i]), int(length[i]),
-                          float(oov_rate[i]), int(length[i] > 512)) for i in range(len(labels)))
+    if not predictions_path.exists():
+        with TemporaryDirectory(dir=OUT, prefix='test_predictions_') as temporary:
+            pending = Path(temporary) / predictions_path.name
+            with pending.open('w', newline='', encoding='utf-8') as file:
+                writer = csv.writer(file)
+                writer.writerow(['path', 'rating', 'label', 'positive_score', 'token_count', 'oov_rate', 'truncated'])
+                writer.writerows((paths[i], int(ratings[i]), int(labels[i]), float(scores[i]), int(length[i]),
+                                  float(oov_rate[i]), int(length[i] > 512)) for i in range(len(labels)))
+            pending.replace(predictions_path)
     test = {
         **metrics(labels, scores),
         'class_support': {str(i): int(np.sum(labels == i)) for i in (0, 1)},
@@ -220,19 +229,17 @@ def main():
     write_json(DEPLOYMENT / 'preprocessing.json', config)
     diagrams = OUT / 'diagrams'
     diagrams.mkdir(exist_ok=True)
+    documented = ('average', 'bilstm', 'textcnn')
     for run in results:
+        if run['name'] not in documented:
+            continue
         diagram_model = model if run['name'] == chosen['name'] else keras.models.load_model(OUT / run['checkpoint'], compile=False)
-        architecture_diagram(diagram_model, diagrams / run['name'], run['architecture'], run['description'])
-    shutil.copyfile(diagrams / f'{chosen["name"]}.png', DEPLOYMENT / 'architecture.png')
-    shutil.copyfile(diagrams / f'{chosen["name"]}.mmd', DEPLOYMENT / 'architecture.mmd')
+        architecture_diagram(diagram_model, diagrams / f'{run["name"]}.png', run['architecture'], run['description'])
+    if chosen['name'] in documented:
+        shutil.copyfile(diagrams / f'{chosen["name"]}.png', DEPLOYMENT / 'architecture.png')
+    else:
+        architecture_diagram(model, DEPLOYMENT / 'architecture.png', chosen['architecture'], chosen['description'])
     product_diagram(diagrams / 'product_flow.png')
-    (diagrams / 'product_flow.mmd').write_text(
-        'flowchart TD\n  R[Raw review] --> C[Normalize and tokenize]\n  C --> I[Lookup token IDs]\n'
-        '  I --> Q{Enough known words?}\n  Q -- No --> X[Explain input requirements]\n'
-        '  Q -- Yes --> T[Head-tail truncation and right padding]\n  T --> M[Float32 512 IDs into the Keras model]\n'
-        '  M --> S[Positive score]\n  S --> D[Apply decision threshold and uncertainty band]\n'
-        '  D --> Y[Positive, negative or uncertain result]\n', encoding='utf-8',
-    )
     test, features, scores = evaluate_test(model, config, audit)
     write_json(OUT / 'test_evaluation.json', test)
     save_fixtures(config, audit, features, scores)

@@ -1,4 +1,3 @@
-import shutil
 import keras
 import matplotlib
 import numpy as np
@@ -51,7 +50,6 @@ def architecture_figure(model, path):
         if isinstance(layer, keras.layers.InputLayer):
             upstream[layer.name] = []
             continue
-        # Restrict edges to data layers. Keras propagates the Boolean padding mask separately.
         upstream[layer.name] = [tensor._keras_history.operation.name for tensor in layer._inbound_nodes[0].input_tensors
                                 if tensor._keras_history.operation.name in names]
     assert sum(layer.count_params() for layer in layers) == model.count_params()
@@ -74,7 +72,6 @@ def architecture_figure(model, path):
     fig, ax = plt.subplots(figsize=(7, len(layers) * .67 + 1))
     ax.set(xlim=(0, 1), ylim=(0, len(layers) + .4))
     ax.axis('off')
-    mermaid = ['flowchart TD']
     yy = {layer.name: len(layers) - i - .3 for i, layer in enumerate(layers)}
     for layer in layers:
         name, y = layer.name, yy[layer.name]
@@ -83,7 +80,6 @@ def architecture_figure(model, path):
                                     facecolor='#f4ede7', edgecolor='#a08071'))
         ax.text(.5, y + .09, labels[name], ha='center', va='center', fontsize=10)
         ax.text(.5, y - .12, text, ha='center', va='center', fontsize=8, color='#5b514a')
-        mermaid.append(f'  {name}["{labels[name]}<br/>{text}"]')
         for parent in upstream[name]:
             if yy[parent] - y <= 1.01:
                 ax.annotate('', (.5, y + .29), (.5, yy[parent] - .29),
@@ -91,10 +87,8 @@ def architecture_figure(model, path):
             else:
                 ax.plot([.83, .91, .91], [yy[parent], yy[parent], y], color='#885946', lw=1.1)
                 ax.annotate('', (.83, y), (.91, y), arrowprops={'arrowstyle': '->', 'color': '#885946'})
-            mermaid.append(f'  {parent} --> {name}')
     ax.text(.5, .15, f'{model.count_params():,} total parameters · shapes exclude batch', ha='center', fontsize=9)
-    save(fig, path.with_suffix('.png'))
-    path.with_suffix('.mmd').write_text('\n'.join(mermaid) + '\n', encoding='utf-8')
+    save(fig, path)
 
 
 def compare_figures(selection, metrics):
@@ -142,20 +136,15 @@ def compare_figures(selection, metrics):
 
 
 def product_diagram(classifier, tfidf):
-    nodes = [('review', 'English review'), ('tokenizer', 'Shared tokenizer and vocabulary'),
-             ('quality', 'Check token count and OOV rate'),
-             ('features', 'Training-fitted TF-IDF' if tfidf else 'Pad or truncate to 512 token IDs'),
-             ('mlp', 'Keras MLP'), ('decoder', 'Decode expected stars and within-one mass' if classifier
-                                                  else 'Round regression score and attach validation interval'),
-             ('result', 'Show suggested rating and allow override')]
-    mmd = ['flowchart TD', *(f'  {key}["{label}"]' for key, label in nodes),
-           *(f'  {a[0]} --> {b[0]}' for a, b in zip(nodes, nodes[1:])),
-           '  quality -->|insufficient input| revise["Request a revised review"]']
-    (FIGURES / 'product_flow.mmd').write_text('\n'.join(mmd) + '\n', encoding='utf-8')
+    nodes = ['English review', 'Tokenize and look up terms using preprocessing.json', 'Check token count and OOV rate',
+             'Training-fitted TF-IDF' if tfidf else 'Pad or truncate to 512 token IDs', 'Keras MLP',
+             'Decode expected stars and within-one mass' if classifier
+             else 'Round regression score and attach validation interval',
+             'Show suggested rating and allow override']
     fig, ax = plt.subplots(figsize=(9, 5))
     ax.set(xlim=(0, 1), ylim=(0, len(nodes) + .15))
     ax.axis('off')
-    for i, (_, label) in enumerate(nodes):
+    for i, label in enumerate(nodes):
         y = len(nodes) - i - .4
         ax.add_patch(FancyBboxPatch((.12, y - .26), .52, .52, boxstyle='round,pad=.015',
                                     facecolor='#f4ede7', edgecolor='#a08071'))
@@ -175,11 +164,12 @@ def main():
     metrics = read_json(OUT / 'rating_test_metrics.json')
     for name in EXPERIMENTS:
         path = OUT / 'experiments' / f'{name}_42' / 'checkpoint.keras'
-        architecture_figure(keras.models.load_model(path, compile=False), FIGURES / f'architecture_{name}')
+        architecture_figure(keras.models.load_model(path, compile=False), FIGURES / f'architecture_{name}.png')
     chosen = selection['selected']['name']
     deployment = OUT / 'deployment'
     deployment.mkdir(exist_ok=True)
-    shutil.copyfile(FIGURES / f'architecture_{chosen}.png', deployment / 'architecture.png')
+    model = keras.models.load_model(OUT / selection['selected']['checkpoint'], compile=False)
+    architecture_figure(model, deployment / 'architecture.png')
     compare_figures(selection, metrics)
     product_diagram(chosen in ('B', 'C', 'E'), chosen == 'A')
 

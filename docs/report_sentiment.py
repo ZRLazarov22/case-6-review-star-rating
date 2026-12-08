@@ -2,7 +2,6 @@ import json
 from datetime import date
 from pathlib import Path
 
-import markdown
 import nbformat
 from nbclient import NotebookClient
 from pptx import Presentation
@@ -35,15 +34,7 @@ def findings():
     examples = load('independent_review_results.json')
     environment = load('training_environment.json')
     parity = load('deployment/parity.json')
-    conversion = load('tfjs_export_status.json')
     smoke = load('browser_verification.json')
-    if conversion['status'] == 'exported':
-        conversion_summary = f"[Notebook-format graph archive]({conversion['archive']}) generated alongside the Python archive."
-        if conversion.get('tensorflowjs_cpu_inference_verified'):
-            conversion_summary += f" TensorFlow.js matched all three fixtures within {conversion['max_tensorflowjs_difference']:.2g}."
-    else:
-        conversion_summary = (f"Conversion failed with `{conversion['exception']}`. The [converter log and status](tfjs_export_status.json) "
-                              'record the blocker. The Python archive is the tested submission artifact.')
     runs = {run['name']: run for path in sorted((OUT / 'experiments').glob('*/result.json'))
             for run in [json.loads(path.read_text(encoding='utf-8'))]}
     chosen = runs[selection['selected']]
@@ -180,9 +171,7 @@ On validation, the starting policy gave {pct(starting['coverage'])} coverage and
 """
     deployment = f"""## 6. Deployment
 
-Flask uses Python tokenization and TensorFlow inference with a serialized Keras model and vocabulary. The browser only submits the text and renders the result. The application was verified on the loopback WSGI server at `http://127.0.0.1:8080/` with {smoke['endpoint_checks']} browser/API checks. The user selected local deployment and an archive. CPU SavedModel parity was within {parity['max_saved_model_difference']:.2g}, Keras reload parity was within {parity['max_keras_reload_difference']:.2g}, and API parity was within {parity['max_flask_difference']:.2g}. Three original held-out fixtures plus a Unicode/HTML/punctuation fixture passed the checks. The Python archive includes the runtime dependency pins and instructions. [Deployment archive](sentiment_python_deployment.zip) · [Parity report](deployment/parity.json) · [Browser screenshot](app_screenshot.png) · [Application source](../sentiment_app/app.py)
-
-**Notebook browser archive.** {conversion_summary}
+Flask uses Python tokenization and TensorFlow inference with a serialized Keras model and vocabulary. The browser only submits the text and renders the result. The application was verified on the loopback WSGI server at `http://127.0.0.1:8080/` with {smoke['endpoint_checks']} browser/API checks. CPU SavedModel parity was within {parity['max_saved_model_difference']:.2g}, Keras reload parity was within {parity['max_keras_reload_difference']:.2g}, and API parity was within {parity['max_flask_difference']:.2g}. Three original held-out fixtures plus a Unicode/HTML/punctuation fixture passed the checks. [Parity report](deployment/parity.json) · [Browser screenshot](app_screenshot.png) · [Application source](../sentiment_app/app.py)
 """
     decisions = f"""## Decision log, team work, and open questions
 
@@ -191,7 +180,7 @@ Flask uses Python tokenization and TensorFlow inference with a serialized Keras 
     (date.today().isoformat(), 'Preserve the exact split and screen fitting duplicates', 'Retains the official benchmark and removes normalized-text leakage into supervised fitting.'),
     (date.today().isoformat(), 'Keep 512 tokens and reuse Word2Vec rows', 'Training length audit places the 90th percentile at 509 tokens.'),
     (date.today().isoformat(), f'Select {chosen["name"]} on validation', 'Freeze checkpoint and uncertainty rules before test scoring.'),
-    (date.today().isoformat(), 'Verify a CPU deployment archive and local WSGI app', 'Python keeps preprocessing identical to training. Public hosting is outside the chosen deployment scope.'),
+    (date.today().isoformat(), 'Verify CPU model parity and the local WSGI app', 'Python keeps preprocessing identical to training. Public hosting is outside the chosen deployment scope.'),
 ])}
 
 - **Neutral reviews.** The classifier always computes a binary score. Its uncertainty band can defer a decision, but confident scores can also occur on neutral reviews. The four examples illustrate this distinction.
@@ -203,34 +192,14 @@ Flask uses Python tokenization and TensorFlow inference with a serialized Keras 
     return [brief, business, data, prep, modeling, evaluation, deployment, decisions], chosen, runs, test
 
 
-def save_report(parts):
-    visuals = {'modeling': '![Validation F1 vs latency](validation_comparison.png)',
-               'evaluation': '![Official test confusion matrix](test_confusion_matrix.png)',
-               'deployment': '![Application screenshot](app_screenshot.png)'}
-    for name in ('average', 'textcnn', 'bilstm'):
-        visuals['modeling'] += f'\n\n![{name} model architecture](diagrams/{name}.png)'
-    visuals['deployment'] += '\n\n![Selected model architecture](deployment/architecture.png)\n\n![Product data flow](diagrams/product_flow.png)'
-    for i, key in ((4, 'modeling'), (5, 'evaluation'), (6, 'deployment')):
-        parts[i] += '\n\n' + visuals[key]
-    body = markdown.markdown('# IMDb sentiment study\n\n' + '\n\n'.join(parts), extensions=['tables', 'fenced_code'])
-    html = ('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" '
-            'content="width=device-width,initial-scale=1"><title>IMDb sentiment evaluation</title><style>'
-            'body{font:16px/1.55 system-ui;max-width:84rem;margin:2.5rem auto;padding:0 1.25rem;color:#20382b}'
-            'table{border-collapse:collapse;width:100%;margin:1rem 0}th,td{border:1px solid #d5e0d5;'
-            'padding:.45rem;text-align:left}th{background:#e5eee3}img{display:block;max-width:100%;height:auto;'
-            'margin:1.75rem auto}a{color:#176442}h2{border-top:1px solid #d5e0d5;padding-top:1.25rem}</style>'
-            f'<main>{body}</main></html>')
-    (OUT / 'evaluation_report.html').write_text(html, encoding='utf-8')
-
-
 def save_notebook(parts):
     notebook_parts = parts.copy()
     local_names = ['split_audit.json', 'embedding_matrix.npy', 'deployment/preprocessing.json',
                    'deployment/golden_examples.json', 'experiment_expectations.json', 'experiment_comparison.csv',
                    'training_environment.json', 'requirements-training-lock.txt', 'test_predictions.csv',
                    'test_evaluation.json', 'independent_review_results.json', 'model_selection.json',
-                   'sentiment_python_deployment.zip', 'deployment/parity.json', 'app_screenshot.png',
-                   'tfjs_export_status.json', 'notebook_tfjs_export.zip', 'sentiment_presentation.pptx',
+                   'deployment/parity.json', 'app_screenshot.png',
+                   'sentiment_presentation.pptx',
                    'validation_comparison.png', 'test_confusion_matrix.png', 'deployment/architecture.png',
                    'diagrams/product_flow.png', 'diagrams/average.png', 'diagrams/textcnn.png', 'diagrams/bilstm.png']
     for i, part in enumerate(notebook_parts):
@@ -351,9 +320,8 @@ def save_deck(chosen, runs, test):
 def main():
     parts, chosen, runs, test = findings()
     save_deck(chosen, runs, test)
-    save_report(parts)
     save_notebook(parts)
-    print('Wrote evaluation_report.html, executed sentiment_bilstm_results.ipynb and sentiment_presentation.pptx')
+    print('Executed sentiment_bilstm_results.ipynb and sentiment_presentation.pptx')
 
 
 if __name__ == '__main__':

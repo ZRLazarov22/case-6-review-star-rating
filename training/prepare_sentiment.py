@@ -168,7 +168,7 @@ def main():
         for split in ('validation', 'test')
     }
     for split, features in arrays.items():
-        np.savez(OUT / f'{split}.npz', **features)
+        np.savez_compressed(OUT / f'{split}.npz', **features)
 
     train_stats = split_summary(arrays['train'])
     for split in ('validation', 'test'):

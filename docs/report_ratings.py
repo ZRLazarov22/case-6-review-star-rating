@@ -1,7 +1,6 @@
 import json
 from pathlib import Path
 
-import markdown
 import nbformat
 from nbclient import NotebookClient
 from pptx import Presentation
@@ -40,7 +39,7 @@ def render_findings():
     intro = (f"The final **{selected['description']}**, seed **{selected['seed']}**, achieved **{test['mae']:.4f} stars MAE**, "
              f"**{test['rmse']:.4f} stars RMSE**, and **{test['within_one']:.2%} within one star** on all 25,000 official test reviews. "
              f"It **{objective}** the client’s strict goal of MAE below 2. Validation determined the deployed model and uncertainty policy. "
-             f"The user deferred the separately authored review set and requested local deployment and archives.")
+             f"The user deferred the separately authored review set and requested local deployment and a model archive.")
     business = """## 1. Business understanding
 
 The customer is a movie platform whose contributors may write a review without choosing a rating. Given English movie-review text, the app suggests one integer star rating from 1 to 10 and lets the contributor override it. The benchmark uses integer MAE under 2 stars because a one-star disagreement is less costly than a reversal across the scale. RMSE and the rate of four-star errors make the cost of large mistakes visible.
@@ -139,7 +138,7 @@ All 15 runs used Adam at 3e-4, gradient clip norm 1, batch size 64, at most 30 e
 
 ![Training and validation curves by experiment and seed](figures/learning_curves.png)
 
-{chr(10).join(f'![Architecture {i}](figures/architecture_{i}.png)' for i in 'ABC')}
+{chr(10).join(f'![Architecture {i}](figures/architecture_{i}.png)' for i in 'ABCDE')}
 
 Maas et al. introduced this IMDb corpus with polarized labels. Their document-polarity models predict a positive or negative label using learned word representations. The evaluation reports classification accuracy. This project uses self-trained Skip-gram vectors and suggests stars, so its ordered-error benchmark has a different target and unit. [Maas et al. 2011, sections 3 and 4](https://aclanthology.org/P11-1015.pdf).
 
@@ -226,7 +225,7 @@ The local Python Flask app loads the Keras model once and processes raw English 
 
 {browser['invalid_request_checks']} malformed or low-quality request checks and {browser['raw_review_parity_checks']} raw review parity checks ran in Edge. The largest score difference between Flask and the cached fixture results was {browser['max_flask_score_difference']:.2g}. The Keras and SavedModel verification used absolute tolerance {parity['tolerance']:.0e}. A validation-only export dry run exposed a list-wrapped Keras serving signature. The notebook helper now supplies one explicit float32 tensor signature and generates the Python formats and sharded graph. TensorFlow.js {export['tfjs_version']} CPU matched {export['fixture_count']} examples with maximum output difference {export['max_difference']:.2g} and identical displayed ratings.
 
-[Local app]({URL}) · [Repository remote](https://github.com/ZRLazarov22/case-6-review-star-rating) · [Python deployment archive](rating_python_deployment.zip) · [Notebook/TensorFlow.js export](review_star_rating.zip) · [Preprocessing](rating_preprocessing.json) · [Verification](rating_browser_verification.json) · [Versioned checksums](deployment/checksums.json)
+[Local app]({URL}) · [Repository remote](https://github.com/ZRLazarov22/case-6-review-star-rating) · [Notebook/TensorFlow.js export](review_star_rating.zip) · [Preprocessing](rating_preprocessing.json) · [Verification](rating_browser_verification.json) · [Versioned checksums](deployment/checksums.json)
 
 ![Product data flow](figures/product_flow.png)
 
@@ -236,7 +235,7 @@ The local Python Flask app loads the Keras model once and processes raw English 
 
 [About the model screenshot](rating_app_about.png) · [Mobile screenshot](rating_app_mobile.png)
 
-To run from an extracted Python archive, install its locked dependencies and run `waitress-serve --listen=127.0.0.1:8081 --call app:create_app`. To retrain, reapply the frozen split and duplicate-screening protocol, fit on training only, then compare validation MAE and latency before locking a replacement. Preserve model and preprocessing checksums together and rerun archive parity and app checks for each replacement.
+From the repository root, install the dependencies in `requirements.txt` and run `waitress-serve --listen=127.0.0.1:8081 --call app:create_app`. To retrain, reapply the frozen split and duplicate-screening protocol, fit on training only, then compare validation MAE and latency before locking a replacement. Preserve model and preprocessing checksums together and rerun archive parity and app checks for each replacement.
 
 **Open question and follow-up.** Public hosting and team-written diagnostics are outside this run’s agreed scope. **Team owner.** Assignment pending.
 """
@@ -246,26 +245,14 @@ To run from an extracted Python archive, install its locked dependencies and run
 | --- | --- |
 | 2026-12-07 | Retained the original Word2Vec manifests, checked exact rating consistency and reserved all official examples for locked evaluation. |
 | 2026-12-07 | Fixed three seeds, validation integer MAE, decoding and the under-0.01-star latency tie-break before training. |
-| 2026-12-07 | User chose official IMDb evaluation for now and local deployment with archives. |
+| 2026-12-07 | User chose official IMDb evaluation for now and local deployment with a model archive. |
 | 2026-12-07 | Locked {selected['name']} seed {selected['seed']} using validation results before rating test inference. |
 
-Team names, student IDs, individual phase responsibilities and presentation speakers were unavailable. The user set scope. Codex assisted with implementation, execution, interpretation, documentation and export. Verification artifacts include the split and initialization hashes, raw predictions, validation curves, archive checksums, and Flask and TensorFlow.js parity runs.
+Team names, student IDs, individual phase responsibilities and presentation speakers were unavailable. The user set scope. Codex assisted with implementation, execution, interpretation, documentation and export. Verification artifacts include the split and initialization hashes, raw predictions, validation curves, deployment checksums, and Flask and TensorFlow.js parity runs.
 
 [Presentation and speaker notes](rating_presentation.pptx) · [Executed notebook](../docs/imdb_star_rating_results.ipynb).
 """
     return [intro, business, data, prep, modeling, evaluation, deployment, log], selection, test
-
-
-def save_report(parts):
-    body = markdown.markdown('# IMDb star-rating study\n\n' + '\n\n'.join(parts), extensions=['tables', 'fenced_code'])
-    style = ('body{font:16px/1.6 system-ui;color:#29232a;background:#fffdfa;max-width:79rem;margin:2.5rem auto;padding:0 1.2rem}'
-             'h1,h2{color:#663123}table{border-collapse:collapse;font-size:.92rem;margin:1rem 0}th,td{border:1px solid #d7ccc4;'
-             'padding:.44rem;text-align:left}th{background:#f4ede7}img{display:block;max-width:100%;height:auto;margin:1.55rem 0}'
-             'a{color:#663123}h2{border-top:1px solid #d7ccc4;padding-top:1.15rem}')
-    (OUT / 'rating_evaluation_report.html').write_text(
-        '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,'
-        f' initial-scale=1"><title>IMDb star-rating evaluation</title><style>{style}</style><main>{body}</main></html>',
-        encoding='utf-8')
 
 
 def save_notebook(parts):
@@ -290,7 +277,8 @@ def save_notebook(parts):
              "examples = load('rating_exploration.json')['examples']\n"
              "for rating, item in sorted(examples.items(), key=lambda row: int(row[0])):\n"
              "    print(f\"{rating} stars · {item['path']}\")\n"
-             "    print((root / 'dataset' / item['path']).read_text(encoding='utf-8'), end='\\n\\n')"),
+             "    review = root / 'dataset' / item['path']\n"
+             "    print(review.read_text(encoding='utf-8') if review.is_file() else item['excerpt'], end='\\n\\n')"),
         md(content[3]), md(content[4]),
         code("experiments = pd.read_csv(artifacts / 'rating_experiments.csv')\n"
              "display(experiments[['name', 'seed', 'mae', 'rmse', 'within_one', 'epochs', 'best_epoch', "
@@ -319,7 +307,6 @@ def save_notebook(parts):
     notebook = nbformat.v4.new_notebook(cells=cells, metadata={
         'kernelspec': {'display_name': 'Python 3', 'language': 'python', 'name': 'python3'},
         'language_info': {'name': 'python'}})
-    # The reporting process launches its configured Python environment as the notebook kernel.
     NotebookClient(notebook, timeout=120, resources={'metadata': {'path': str(ROOT)}}).execute()
     nbformat.validate(notebook)
     assert all(c.execution_count and all(o.output_type != 'error' for o in c.outputs)
@@ -363,7 +350,7 @@ def save_deck(selection, test):
         ('Try the rating assistant', '3 minutes · Local deployment',
          [URL, 'Paste a review and show the suggestion, uncertainty and user override.',
           'Try a very short review. Open About the model.',
-          'The Python app archive and notebook TensorFlow.js graph both passed export parity.'],
+          'The Python app and TensorFlow.js graph both passed prediction parity.'],
          'rating_app_screenshot.png', 'Launch Waitress before the presentation. Demonstrate override and the neutral-data limitation.'),
     ]
     for index, (title, timing, bullets, graphic, notes) in enumerate(slides, 1):
@@ -398,5 +385,4 @@ def save_deck(selection, test):
 if __name__ == '__main__':
     parts, selection, metrics = render_findings()
     save_deck(selection, metrics)
-    save_report(parts)
     save_notebook(parts)

@@ -11,8 +11,6 @@ ROOT = Path(__file__).resolve().parent
 
 # key -> (kind, artifact directory, short label, one-line description). The first available entry is the default.
 MODELS = {
-    'A': ('rating', ROOT / 'rating_artifacts' / 'deployment_A', 'Star rating · TF-IDF MLP',
-          'TF-IDF unigrams and bigrams into a two-layer MLP that regresses a 1–10 score.'),
     'C': ('rating', ROOT / 'rating_artifacts' / 'deployment', 'Star rating · Word2Vec MLP',
           'Averaged Word2Vec vectors, a residual MLP block and an 8-way ordinal softmax.'),
     'textcnn': ('sentiment', ROOT / 'sentiment_artifacts' / 'deployment', 'Positive / negative · TextCNN',

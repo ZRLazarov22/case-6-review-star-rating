@@ -1,7 +1,7 @@
 """Build a servable bundle for any trained rating experiment without retraining.
 
-Example: python -m deployment.build_rating_variant --name A --seed 43
-writes rating_artifacts/deployment_A/ with model.keras, preprocessing.json and architecture.png.
+Example: python -m deployment.build_rating_variant --name B --seed 43
+writes rating_artifacts/deployment_B/ with model.keras, preprocessing.json and architecture.png.
 """
 import argparse
 import shutil
@@ -10,7 +10,7 @@ import keras
 import numpy as np
 
 from rating_app.inference import RatingPredictor
-from rating_app.preprocessing import prepare_text
+from rating_app.preprocessing import continuous_score, prepare_text
 from training.evaluate_ratings import calibrate
 from training.train_ratings import EXPERIMENTS, OUT, decode_with_fallback, load_split, measure, read_json, write_json
 
@@ -46,8 +46,7 @@ def build(name, seed):
         features = prepare_text(example['raw_review'], predictor.config)[0][None, :]
         direct = model(features, training=False).numpy()
         served = predictor.predict(example['raw_review'])
-        assert np.isclose(served['continuous_score'], float(direct.reshape(-1)[0]) if not config['classifier']
-                          else float(direct @ np.array([1, 2, 3, 4, 7, 8, 9, 10])), atol=1e-5)
+        assert np.isclose(served['continuous_score'], float(continuous_score(direct, config['classifier'])[0]), atol=1e-5)
         print(f"{example['displayed_stars']:>2} (deployed C) -> {served['suggested_stars']:>2} ({name})  "
               f"{example['raw_review'][:70]!r}")
     print(f'Wrote {target} (validation MAE {result["mae"]:.4f})')
@@ -55,7 +54,7 @@ def build(name, seed):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
-    parser.add_argument('--name', default='A', choices=sorted(EXPERIMENTS))
+    parser.add_argument('--name', required=True, choices=sorted(EXPERIMENTS))
     parser.add_argument('--seed', type=int)
     args = parser.parse_args()
     seed = args.seed or min((read_json(OUT / 'experiments' / f'{args.name}_{s}' / 'result.json')['mae'], s)

@@ -1,8 +1,6 @@
 import json
 import os
-import shutil
 from pathlib import Path
-from tempfile import TemporaryDirectory
 
 os.environ['KERAS_BACKEND'] = 'tensorflow'
 
@@ -83,18 +81,6 @@ def main():
     }
     (DEPLOYMENT / 'parity.json').write_text(json.dumps(parity, indent=2) + '\n', encoding='utf-8')
     print(json.dumps(parity, indent=2), flush=True)
-
-    with TemporaryDirectory(dir=OUT, prefix='package_') as packaging:
-        stage = Path(packaging)
-        package = stage / 'sentiment_app'
-        shutil.copytree(ROOT / 'sentiment_app', package, ignore=shutil.ignore_patterns('__pycache__', 'artifacts'))
-        shutil.copytree(ROOT / 'shared', stage / 'shared', ignore=shutil.ignore_patterns('__pycache__'))
-        shutil.copytree(DEPLOYMENT, package / 'artifacts')
-        shutil.copyfile(ROOT / 'requirements.txt', stage / 'requirements.txt')
-        shutil.copyfile(OUT / 'requirements-runtime-lock.txt', stage / 'requirements-runtime-lock.txt')
-        shutil.copyfile(package / 'README.md', stage / 'README.md')
-        shutil.make_archive(str(OUT / 'sentiment_python_deployment'), 'zip', stage)
-
 
 if __name__ == '__main__':
     main()

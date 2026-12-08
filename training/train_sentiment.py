@@ -143,15 +143,11 @@ def run_experiment(name, spec, embedding, train_x, train_y, val_x, val_y, helper
     keras.backend.clear_session()
     keras.utils.set_random_seed(SEED)
     model = build_model(architecture, embedding, mode=mode)
-    summary = []
-    model.summary(print_fn=summary.append, line_length=105)
-    (folder / 'model_summary.txt').write_text('\n'.join(summary) + '\n', encoding='utf-8')
     compile_model(model)
     callbacks = [
         keras.callbacks.ModelCheckpoint(checkpoint, monitor='val_loss', save_best_only=True),
         keras.callbacks.EarlyStopping(monitor='val_loss', patience=3, restore_best_weights=True),
         keras.callbacks.ReduceLROnPlateau(monitor='val_loss', factor=0.5, patience=2, min_lr=1e-5),
-        keras.callbacks.CSVLogger(folder / f'{name}_history.csv'),
         keras.callbacks.TerminateOnNaN(), EpochProgress(),
     ]
     print(f'Fitting {name}: {description}. Expected: {expectation}', flush=True)

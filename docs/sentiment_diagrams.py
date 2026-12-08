@@ -1,5 +1,3 @@
-from pathlib import Path
-
 import matplotlib.pyplot as plt
 from matplotlib.patches import FancyBboxPatch
 import numpy as np
@@ -39,7 +37,6 @@ def architecture_diagram(model, output, architecture, description):
     axis.set(xlim=(0, 1), ylim=(0, len(stages) + 1))
     axis.axis('off')
     fig.suptitle(description, x=0.5, y=0.98, fontsize=18, color='#243c32')
-    mermaid = ['flowchart TD']
     previous = []
     for row, columns in enumerate(stages):
         y = len(stages) - row - 0.15
@@ -53,19 +50,15 @@ def architecture_diagram(model, output, architecture, description):
             axis.add_patch(rect)
             axis.text(x, y + 0.09, title, ha='center', va='center', color='#203d30', fontsize=9 if len(columns) == 3 else 11)
             axis.text(x, y - 0.13, detail, ha='center', va='center', color='#4c6657', fontsize=9)
-            mermaid.append(f'  {name}["{title}<br/>{detail}"]')
             sources = [previous[i]] if len(current) == len(previous) == 3 else previous
-            for source, old_x in sources:
+            for _, old_x in sources:
                 axis.annotate('', (x, y + 0.31), (old_x, y + 0.69),
                               arrowprops={'arrowstyle': '->', 'color': '#668e75', 'lw': 1.1})
-                mermaid.append(f'  {source} --> {name}')
         previous = current
     axis.text(0.5, 0.04, f'{model.count_params():,} total parameters  ·  Shapes exclude batch dimension',
               ha='center', va='bottom', color='#4c6657', fontsize=10)
-    output = Path(output)
-    fig.savefig(output.with_suffix('.png'), dpi=150, bbox_inches='tight', facecolor=fig.get_facecolor())
+    fig.savefig(output, dpi=150, bbox_inches='tight', facecolor=fig.get_facecolor())
     plt.close(fig)
-    output.with_suffix('.mmd').write_text('\n'.join(mermaid) + '\n', encoding='utf-8')
 
 
 def product_diagram(path):

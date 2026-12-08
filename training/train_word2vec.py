@@ -3,6 +3,7 @@ import json
 import logging
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import gensim
 import numpy as np
@@ -59,54 +60,55 @@ def main():
     accepted = []
     removed = {'held_out_overlap': 0, 'duplicate': 0, 'empty': 0}
 
-    corpus_path = OUT / 'corpus.txt'
-    logging.info('Preparing the corpus from %d candidate reviews', len(train) + len(unsup))
-    with corpus_path.open('w', encoding='utf-8', newline='\n') as corpus:
-        for path, text in read_reviews(train + unsup):
-            tokens = tokenize(text)
-            if not tokens:
-                removed['empty'] += 1
-                continue
-            key = fingerprint(tokens)
-            if key in held_out:
-                removed['held_out_overlap'] += 1
-                continue
-            if key in seen:
-                removed['duplicate'] += 1
-                continue
-            seen.add(key)
-            accepted.append(path.relative_to(ROOT).as_posix())
-            for sentence_tokens in sentences(text):
-                corpus.write(' '.join(sentence_tokens) + '\n')
-    logging.info('Accepted %d reviews and removed %s', len(accepted), removed)
+    with TemporaryDirectory(prefix='imdb-word2vec-') as temporary:
+        corpus_path = Path(temporary) / 'corpus.txt'
+        logging.info('Preparing the corpus from %d candidate reviews', len(train) + len(unsup))
+        with corpus_path.open('w', encoding='utf-8', newline='\n') as corpus:
+            for path, text in read_reviews(train + unsup):
+                tokens = tokenize(text)
+                if not tokens:
+                    removed['empty'] += 1
+                    continue
+                key = fingerprint(tokens)
+                if key in held_out:
+                    removed['held_out_overlap'] += 1
+                    continue
+                if key in seen:
+                    removed['duplicate'] += 1
+                    continue
+                seen.add(key)
+                accepted.append(path.relative_to(ROOT).as_posix())
+                for sentence_tokens in sentences(text):
+                    corpus.write(' '.join(sentence_tokens) + '\n')
+        logging.info('Accepted %d reviews and removed %s', len(accepted), removed)
 
-    params = dict(
-        sg=1, vector_size=128, window=5, shrink_windows=True,
-        min_count=5, negative=10, ns_exponent=0.75, hs=0,
-        sample=1e-3, epochs=15, alpha=0.025, min_alpha=0.0001,
-        seed=SEED, workers=1, sorted_vocab=1,
-    )
+        params = dict(
+            sg=1, vector_size=128, window=5, shrink_windows=True,
+            min_count=5, negative=10, ns_exponent=0.75, hs=0,
+            sample=1e-3, epochs=15, alpha=0.025, min_alpha=0.0001,
+            seed=SEED, workers=1, sorted_vocab=1,
+        )
 
-    model = Word2Vec(**params)
-    model.build_vocab(corpus_file=str(corpus_path))
-    if not len(model.wv):
-        raise ValueError('Word2Vec built an empty vocabulary')
+        model = Word2Vec(**params)
+        model.build_vocab(corpus_file=str(corpus_path))
+        if not len(model.wv):
+            raise ValueError('Word2Vec built an empty vocabulary')
 
-    output_seed = np.random.SeedSequence(SEED).spawn(1)[0]
-    output_rng = np.random.default_rng(output_seed)
-    output_weights = model.syn1neg
-    output_rng.random(output_weights.shape, dtype=output_weights.dtype, out=output_weights)
-    output_weights *= 2.0
-    output_weights -= 1.0
-    output_weights /= model.vector_size
+        output_seed = np.random.SeedSequence(SEED).spawn(1)[0]
+        output_rng = np.random.default_rng(output_seed)
+        output_weights = model.syn1neg
+        output_rng.random(output_weights.shape, dtype=output_weights.dtype, out=output_weights)
+        output_weights *= 2.0
+        output_weights -= 1.0
+        output_weights /= model.vector_size
 
-    model.train(
-        corpus_file=str(corpus_path),
-        total_examples=model.corpus_count,
-        total_words=model.corpus_total_words,
-        epochs=model.epochs,
-        report_delay=60,
-    )
+        model.train(
+            corpus_file=str(corpus_path),
+            total_examples=model.corpus_count,
+            total_words=model.corpus_total_words,
+            epochs=model.epochs,
+            report_delay=60,
+        )
 
     if model.wv.vectors.shape != (len(model.wv), 128) or not np.isfinite(model.wv.vectors).all():
         raise ValueError('Expected 128 finite values for every word vector')

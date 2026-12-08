@@ -40,7 +40,7 @@ def create_blueprint(models):
         if not isinstance(payload, dict) or 'review' not in payload:
             return jsonify(error='Send a JSON object with a review string.'), 400
         key = payload.get('model', default)
-        if key not in models:
+        if not isinstance(key, str) or key not in models:
             return jsonify(error=f'Unknown model. Choose one of: {", ".join(models)}.'), 400
         entry = models[key]
         try:

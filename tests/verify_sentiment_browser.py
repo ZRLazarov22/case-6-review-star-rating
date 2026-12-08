@@ -55,12 +55,10 @@ def main():
         image = page.get_by_role('img')
         expect(image).to_be_visible()
         page.wait_for_function("document.querySelector('details img').naturalWidth > 0")
-        page.screenshot(path=OUT / 'app_about_screenshot.png', full_page=True)
 
         mobile = browser.new_page(viewport={'width': 390, 'height': 844})
         assert mobile.goto(base, wait_until='networkidle').ok
         assert mobile.evaluate('document.documentElement.scrollWidth === window.innerWidth')
-        mobile.screenshot(path=OUT / 'app_mobile_screenshot.png', full_page=True)
         assert not errors, errors
         browser.close()
     result = {'local_url': base, 'endpoint_checks': 11 + int(uncertain is not None),

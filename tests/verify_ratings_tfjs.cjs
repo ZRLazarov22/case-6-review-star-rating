@@ -1,11 +1,11 @@
 const assert = require('node:assert/strict');
+const {execFileSync} = require('node:child_process');
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 const tf = require('@tensorflow/tfjs');
 
-async function main() {
-  const root = path.join(__dirname, '..', 'rating_artifacts');
-  const web = process.argv[2] || path.join(root, 'review_star_rating', 'web');
+async function verify(root, web) {
   const manifest = JSON.parse(fs.readFileSync(path.join(web, 'model.json'), 'utf8'));
   const preprocessing = JSON.parse(fs.readFileSync(path.join(web, 'preprocessing.json'), 'utf8'));
   const specs = manifest.weightsManifest.flatMap(group => group.weights);
@@ -44,6 +44,23 @@ async function main() {
   prediction.dispose();
   model.dispose();
   console.log(`TensorFlow.js maximum output difference ${maxDifference}`);
+}
+
+async function main() {
+  const root = path.join(__dirname, '..', 'rating_artifacts');
+  if (process.argv[2]) {
+    await verify(root, process.argv[2]);
+    return;
+  }
+  const temporary = fs.mkdtempSync(path.join(os.tmpdir(), 'rating-tfjs-'));
+  try {
+    execFileSync(process.env.PYTHON || 'python',
+      ['-m', 'zipfile', '-e', path.join(root, 'review_star_rating.zip'), temporary],
+      {stdio: 'inherit'});
+    await verify(root, path.join(temporary, 'web'));
+  } finally {
+    fs.rmSync(temporary, {recursive: true, force: true});
+  }
 }
 
 main().catch(error => {

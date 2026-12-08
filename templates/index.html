@@ -66,6 +66,7 @@
           <div class="meter small" aria-hidden="true"><span id="confidence-bar"></span></div>
           <p id="uncertainty"></p>
         </div>
+        <p id="historical-reliability" class="fine" hidden></p>
         <p id="warning"></p>
         <div id="override-row">
           <label for="override">Your rating</label>
@@ -81,8 +82,8 @@
       <div class="about-grid">
         <div>
           <h3>What it does</h3>
-          <p>The star-rating models read an English movie review and suggest 1–10 stars. They were trained on the Large Movie Review Dataset (Maas et al., 2011): 25,000 IMDb training reviews, with 5,000 of them held out for model selection, and evaluated once on the separate 25,000-review test split.</p>
-          <p>The TF-IDF model turns the review into weights for 20,000 single words and word pairs such as “not good”. Test error is about 1.3 stars on average, against 3.3 stars for always guessing the average rating.</p>
+          <p>The star-rating model reads an English movie review and suggest 1–10 stars. It was trained on the Large Movie Review Dataset (Maas et al., 2011): 25,000 IMDb training reviews, with 5,000 of them held out for model selection, and evaluated once on the separate 25,000-review test split.</p>
+          <p>The star-rating model combines averaged Word2Vec vectors with a residual MLP and an ordinal output. Historical reliability, when available, describes validation reviews receiving the same suggested score; it is separate from the current prediction confidence.</p>
           <p>The TextCNN option only answers “positive or negative”, at about 90% test accuracy. Use it when the polarity matters more than the exact score.</p>
           <h3>Limits</h3>
           <ul>

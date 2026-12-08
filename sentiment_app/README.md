@@ -4,10 +4,10 @@ The Flask app serves English movie review sentiment scores. It loads the seriali
 
 ## Run locally
 
-Use Python 3.12. Install `requirements.txt` from the deployment archive and start the production WSGI server from the extracted directory.
+Use Python 3.12 and run these commands from the repository root.
 
 ```bash
-python -m pip install -r requirements-runtime-lock.txt
+python -m pip install -r requirements.txt
 waitress-serve --listen=127.0.0.1:8080 --call sentiment_app.app:create_app
 ```
 

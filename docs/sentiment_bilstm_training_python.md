@@ -191,7 +191,7 @@ Use Flask with server-side TensorFlow/Keras inference. The browser sends raw rev
 
 Save the final model as `model.keras` and export `saved_model/` with `final_model.export(...)`. Save `preprocessing.json`, the versioned Python tokenizer, and three held-out raw-text fixtures with encoded input and expected scores. Reload the Keras model with `compile=False` and verify prediction parity (absolute tolerance 1e-4) against the original model and SavedModel. Preserve the float32 fixed-shape input contract used during training.
 
-The notebook separately lists the `export_for_web` archive (including TensorFlow.js JSON and BIN files) as a submission deliverable. Attempt that export separately if required; it is not a dependency of the Python application. If conversion fails or the instructor waives it, document the deviation and submit the Python deployment archive instead. Do not change the trained architecture or masking to accommodate an unused browser runtime.
+The star-rating assignment requires the `export_for_web` model archive, including TensorFlow.js JSON and BIN files. The star-rating pipeline creates that archive as `rating_artifacts/review_star_rating.zip`. Run the binary sentiment baseline directly from the repository.
 
 Suggested application layout:
 
@@ -221,7 +221,7 @@ UI: accept English review text and return negative/positive sentiment and model 
 - [ ] Final evaluation report, confusion matrix, rating-specific errors and 10 error examples.
 - [ ] At least 20 independent review examples, neutral limitations and research question results.
 - [ ] Literature comparison and diagrams for all models, final model and product data flow.
-- [ ] Export artifacts, prediction parity checks and deployed Python app; document any notebook archive conversion blocker.
+- [ ] Export the Python model, verify prediction parity, and run the sentiment app.
 - [ ] CRISP-DM phase documentation, decision log, team contributions and AI-use disclosure in notebook; 15-minute presentation with live demo.
 
 This specification is not an executed training run. Verify actual split counts, tokenizer implementation, artifact filenames, parameter summary and Python inference parity in your environment. The original notebook's MLP and star-rating requirements remain deviations requiring agreement; the primary architecture and binary target are the chosen project adaptation.

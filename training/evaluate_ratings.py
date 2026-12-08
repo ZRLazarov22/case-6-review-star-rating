@@ -1,5 +1,4 @@
 import hashlib
-import shutil
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -87,13 +86,12 @@ def calibrate(outputs, scores, validation, config):
         summary.update(kind='validation_residual_interval', quantile=.8, absolute_error_radius=radius,
                        application_warning='Warn if the approximate interval spans more than two stars.',
                        observed_interval_coverage=float(covered[eligible].mean()),
-                       average_interval_width=float((high_bound[eligible] - low_bound[eligible]).mean()),
-                       # The fixed radius is wider than two stars, so it cannot separate confident from
-                       # unsure suggestions. The share of validation reviews within one star, per suggested
-                       # star, can: errors are small near 1 and 10 and large in the middle.
-                       low_confidence_threshold=.6,
-                       within_one_by_star={str(s): float(np.mean(errors[eligible & (predictions == s)] <= 1))
-                                           for s in range(1, 11) if (eligible & (predictions == s)).any()})
+                       average_interval_width=float((high_bound[eligible] - low_bound[eligible]).mean()))
+    summary['historical_by_star'] = {
+        str(star): {'within_one': float(np.mean(errors[eligible & (predictions == star)] <= 1)),
+                    'count': int(np.sum(eligible & (predictions == star)))}
+        for star in range(1, 11) if (eligible & (predictions == star)).any()
+    }
     return summary
 
 
@@ -114,7 +112,6 @@ def lock_selection():
                    'mae_sd': float(np.std([r['mae'] for r in items], ddof=1)),
                    'predict_median_across_seeds_ms': float(np.median([r['predict_median_ms'] for r in items]))}
                   for name, items in groups.items()]
-    pd.DataFrame(comparison).sort_values('mae').to_csv(OUT / 'rating_architectures.csv', index=False)
     minimum = min(r['mae'] for r in comparison)
     eligible = [r for r in comparison if r['mae'] - minimum < .01]
     winner = min(eligible, key=lambda r: (r['predict_median_across_seeds_ms'], r['bytes'], r['name']))
@@ -144,8 +141,7 @@ def lock_selection():
                   output_shape=[outputs.shape[1]], max_request_bytes=400000, model_name=best['description'])
     locked_config = OUT / 'rating_preprocessing_locked.json'
     write_json(locked_config, config)
-    checkpoint = OUT / 'rating_model.keras'
-    shutil.copyfile(OUT / best['checkpoint'], checkpoint)
+    checkpoint = OUT / best['checkpoint']
     record = dict(selected=best, architectures=comparison, tie_break_pool=[r['name'] for r in eligible],
                   selection_rule=read_json(OUT / 'training_protocol.json')['selection'],
                   checkpoint_sha256=sha256(checkpoint), preprocessing_sha256=sha256(locked_config),
@@ -161,7 +157,7 @@ def evaluate_test(selection):
     if path.exists():
         return read_json(path)
     config_path = OUT / 'rating_preprocessing_locked.json'
-    model_path = OUT / 'rating_model.keras'
+    model_path = OUT / selection['selected']['checkpoint']
     assert selection['checkpoint_sha256'] == sha256(model_path)
     assert selection['preprocessing_sha256'] == sha256(config_path)
     config = read_json(config_path)
@@ -221,7 +217,6 @@ def evaluate_test(selection):
     frame = pd.DataFrame(dict(path=paths, rating=stars, suggested=integer, continuous=scores, abs_error=errors,
                               quality_eligible=eligible, raw_tokens=stats[:, 0], unknown_tokens=stats[:, 1]))
     frame.to_csv(OUT / 'rating_predictions.csv', index=False)
-    np.save(OUT / 'rating_test_outputs.npy', outputs)
     errors_frame = frame.nlargest(10, ['abs_error'], keep='first')
     entries = []
     for row in errors_frame.itertuples(index=False):

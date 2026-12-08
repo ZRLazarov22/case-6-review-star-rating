@@ -9,6 +9,15 @@ const $ = (selector) => document.querySelector(selector);
 let activeRequest;
 let typingTimer;
 
+function cancelPrediction() {
+  clearTimeout(typingTimer);
+  activeRequest?.abort();
+  activeRequest = null;
+  submit.disabled = false;
+  result.classList.remove('loading');
+  message.textContent = '';
+}
+
 const selectedModel = () => form.ownerDocument.querySelector('input[name=model]:checked')?.value || catalog.default;
 const modelInfo = (key) => catalog.models.find((m) => m.key === key);
 const wordCount = (text) => (text.match(/[A-Za-z']+/g) || []).length;
@@ -33,21 +42,22 @@ function showRating(data) {
   if (u.method === 'within_one_mass') {
     setConfidence(u.mass, u.weak ? 'Low' : u.mass > 0.8 ? 'High' : 'Medium');
     $('#uncertainty').textContent = `${Math.round(u.mass * 100)}% of the model’s probability lies within one star of ${data.suggested_stars}.`;
-  } else if (u.mass !== undefined) {
-    setConfidence(u.mass, u.weak ? 'Low' : u.mass > 0.8 ? 'High' : 'Medium');
-    $('#uncertainty').textContent = `On held-out reviews, ${Math.round(u.mass * 100)}% of ${data.suggested_stars}-star suggestions were within one star of the reviewer’s own rating.`;
   } else {
     const width = u.upper - u.lower;
     setConfidence(1 - Math.min(width, 6) / 6, u.weak ? 'Low' : width <= 1.5 ? 'High' : 'Medium');
     $('#uncertainty').textContent = `Likely between ${u.lower.toFixed(1)} and ${u.upper.toFixed(1)} stars (covers about ${Math.round(u.validation_coverage * 100)}% of validation reviews).`;
   }
-  $('#warning').textContent = u.weak
-    ? 'The model is unsure about this one. Read your review again and choose your own rating.'
-    : 'Neutral 5–6 star reviews were not in the training data, so mixed reviews are less reliable.';
+  $('#warning').textContent = data.warning;
+  const history = data.historical_reliability;
+  $('#historical-reliability').hidden = !history;
+  $('#historical-reliability').textContent = history
+    ? `Historically, ${Math.round(history.within_one * 100)}% of ${data.suggested_stars}-star suggestions were within one star of the reviewer's rating (${history.count} validation reviews). This is past performance, not confidence in this review.`
+    : '';
   $('#override').value = data.suggested_stars;
 }
 
 function showSentiment(data) {
+  $('#historical-reliability').hidden = true;
   $('#rating-view').hidden = true;
   $('#sentiment-view').hidden = false;
   $('#override-row').hidden = true;
@@ -112,6 +122,8 @@ review.addEventListener('input', () => {
   const words = wordCount(review.value);
   $('#counter').textContent = `${words} word${words === 1 ? '' : 's'}`;
   clearTimeout(typingTimer);
+  cancelPrediction();
+  result.hidden = true;
   if (!live.checked) return;
   if (words < 5) {
     activeRequest?.abort();
@@ -123,13 +135,21 @@ review.addEventListener('input', () => {
 });
 
 document.querySelectorAll('input[name=model]').forEach((input) => input.addEventListener('change', () => {
+  cancelPrediction();
+  result.hidden = true;
   const info = modelInfo(input.value);
+  review.maxLength = info.max_characters;
   $('#architecture').src = `/architecture/${input.value}.png`;
   $('#architecture-caption').textContent = info?.name || '';
   if (wordCount(review.value) >= 5) requestPrediction({quiet: true});
 }));
 
-form.addEventListener('reset', () => {
+live.addEventListener('change', () => { if (!live.checked) cancelPrediction(); });
+
+form.addEventListener('reset', (event) => {
+  event.preventDefault();
+  review.value = '';
+  cancelPrediction();
   clearTimeout(typingTimer);
   activeRequest?.abort();
   activeRequest = null;

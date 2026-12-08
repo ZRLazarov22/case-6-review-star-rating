@@ -37,7 +37,6 @@ def main():
     np.testing.assert_array_equal(embedding[0], np.zeros(128))
     np.testing.assert_array_equal(embedding[1], np.random.default_rng(SEED).normal(0, .05, 128).astype('float32'))
     np.testing.assert_array_equal(embedding[2:], kv.vectors)
-    np.save(OUT / 'embedding_matrix.npy', embedding)
 
     manifests = {split: [ROOT / path for path in audit['split_paths'][split]] for split in ('validation', 'test')}
     manifests['original_train'] = [ROOT / path for path in meta['train_paths']]
@@ -85,7 +84,7 @@ def main():
         assert np.array_equal(x, x.astype(np.int32)) and x.min() >= 0 and x.max() < len(vocabulary)
         assert not np.any((x[:, :-1] == 0) & (x[:, 1:] != 0))
         arrays[split] = {'x': x, 'stats': stats, 'ratings': ratings}
-        np.savez(OUT / f'{split}.npz', **arrays[split])
+        np.savez_compressed(OUT / f'{split}.npz', **arrays[split])
     print('Fitting training-only TF-IDF', flush=True)
     vectorizer = TfidfVectorizer(tokenizer=review_tokens, token_pattern=None, lowercase=False,
                                  ngram_range=(1, 2), min_df=3, max_features=20000,

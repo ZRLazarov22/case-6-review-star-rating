@@ -187,7 +187,7 @@ def benchmark(checkpoint, samples, config):
             [('median', np.median(times)), ('p95', np.percentile(times, 95))]}
 
 
-def run(name, seed, embedding, x, v, train, val, config, samples, helpers):
+def run(name, seed, embedding, x, v, train, val, config, samples):
     folder = OUT / 'experiments' / f'{name}_{seed}'
     folder.mkdir(parents=True, exist_ok=True)
     if (folder / 'result.json').is_file():
@@ -195,14 +195,12 @@ def run(name, seed, embedding, x, v, train, val, config, samples, helpers):
     keras.backend.clear_session()
     keras.utils.set_random_seed(seed)
     description, expectation = EXPERIMENTS[name]
-    write_json(folder / 'expectation.json', {'architecture': description, 'seed': seed, 'expectation': expectation})
     print(f'{name} seed {seed} · {expectation}', flush=True)
     classifier = name in ('B', 'C', 'E')
     model = build_model(name, embedding, x.shape[1])
     summary = []
     model.summary(print_fn=summary.append, line_length=105)
     (folder / 'model_summary.txt').write_text('\n'.join(summary) + '\n', encoding='utf-8')
-    write_json(folder / 'model_config.json', json.loads(model.to_json()))
     initial = hashlib.sha256()
     for array in model.get_weights():
         initial.update(array.tobytes())
@@ -245,11 +243,6 @@ def run(name, seed, embedding, x, v, train, val, config, samples, helpers):
     clean_model.set_weights(model.get_weights())
     clean_model.save(checkpoint)
     np.testing.assert_allclose(clean_model(batch_inputs(v, slice(0, 3))), outputs[:3], atol=1e-6)
-    before_logs = len(helpers['results'])
-    helpers['log_experiment'](f'{name}_{seed}', description, expectation, clean_model, history, elapsed,
-                              validation_integer_mae=results['mae'])
-    assert len(helpers['results']) == before_logs + 1
-    write_json(folder / 'notebook_experiment_log.json', helpers['results'][-1])
     result = dict(name=name, seed=seed, description=description, expectation=expectation, **results,
                   initial_weights_sha256=initial.hexdigest(), epochs=len(history.epoch),
                   best_epoch=int(np.argmin(history.history['val_star_mae'])) + 1,
@@ -284,10 +277,14 @@ def main():
     (OUT / 'requirements-training-lock.txt').write_text('\n'.join(dependencies) + '\n', encoding='utf-8')
     train, val = [load_split(split) for split in ('train', 'validation')]
     base = read_json(OUT / 'rating_preprocessing_base.json')
-    paths = read_json(OUT / 'rating_split_audit.json')['files']['validation'][:100]
+    audit = read_json(OUT / 'rating_split_audit.json')
+    paths = audit['files']['validation'][:100]
     samples = [(ROOT / 'dataset' / path).read_text(encoding='utf-8') for path in paths]
-    embedding = np.load(OUT / 'embedding_matrix.npy')
-    helpers = notebook_helper('log_experiment')
+    with (ROOT / 'sentiment_artifacts' / 'embedding_matrix.npy').open('rb') as stream:
+        if hashlib.file_digest(stream, 'sha256').hexdigest() != audit['checksums']['embedding']:
+            raise ValueError('The shared embedding changed. Run training.prepare_ratings again.')
+        stream.seek(0)
+        embedding = np.load(stream)
     for seed in args.seeds:
         for name in args.models:
             config = dict(base, representation='tfidf' if name == 'A' else 'word2vec')
@@ -295,13 +292,7 @@ def main():
             if name == 'A':
                 config['tfidf'] = read_json(OUT / 'tfidf.json')
                 x, v = [load_npz(OUT / f'{split}_tfidf.npz') for split in ('train', 'validation')]
-            try:
-                run(name, seed, embedding, x, v, train, val, config, samples, helpers)
-            except Exception as error:
-                folder = OUT / 'experiments' / f'{name}_{seed}'
-                folder.mkdir(parents=True, exist_ok=True)
-                write_json(folder / f'failed_{time.time_ns()}.json', {'type': type(error).__name__, 'error': str(error)})
-                raise
+            run(name, seed, embedding, x, v, train, val, config, samples)
 
 
 if __name__ == '__main__':
